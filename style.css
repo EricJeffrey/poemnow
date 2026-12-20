@@ -348,12 +348,12 @@ body[data-tod="night"] #topbar {
   background: color-mix(in srgb, var(--paper) 78%, transparent);
   border-bottom-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
-body[data-tod="night"] #bg-sky { background: linear-gradient(180deg, #0d1220 0%, #161d2c 100%); }
-body[data-tod="night"][data-cat="rain"] #bg-sky { background: linear-gradient(180deg, #0b101a 0%, #141c26 100%); }
-body[data-tod="night"][data-cat="snow"] #bg-sky { background: linear-gradient(180deg, #111826 0%, #1a2333 100%); }
-body[data-tod="night"][data-cat="fog"] #bg-sky { background: linear-gradient(180deg, #12161b 0%, #1a1f26 100%); }
-body[data-tod="night"][data-cat="hot"] #bg-sky { background: linear-gradient(180deg, #151020 0%, #1d1626 100%); }
-body[data-tod="night"][data-cat="cold"] #bg-sky { background: linear-gradient(180deg, #0c1219 0%, #141c28 100%); }
+body[data-tod="night"] #bg-sky { background: linear-gradient(180deg, #0c111e 0%, #121a29 52%, #161d2c 100%); }
+body[data-tod="night"][data-cat="rain"] #bg-sky { background: linear-gradient(180deg, #0a0f19 0%, #101823 52%, #141c26 100%); }
+body[data-tod="night"][data-cat="snow"] #bg-sky { background: linear-gradient(180deg, #101725 0%, #161f2e 52%, #1a2333 100%); }
+body[data-tod="night"][data-cat="fog"] #bg-sky { background: linear-gradient(180deg, #11151a 0%, #161b21 52%, #1a1f26 100%); }
+body[data-tod="night"][data-cat="hot"] #bg-sky { background: linear-gradient(180deg, #140f1f 0%, #191323 52%, #1d1626 100%); }
+body[data-tod="night"][data-cat="cold"] #bg-sky { background: linear-gradient(180deg, #0b1119 0%, #101824 52%, #141c28 100%); }
 
 /* 晴夜月亮 + 微星 */
 body[data-tod="night"][data-cat="sunny"] #bg-sky {

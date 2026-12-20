@@ -217,10 +217,55 @@ function ctxLineText() {
   return parts.filter(Boolean).join(' · ');
 }
 
+/* 诗句宽度测量: 优先 canvas 精确测量, 无 canvas 环境(测试)按全角字宽估算 */
+const FitText = (() => {
+  let ctx = null;
+  try {
+    const c = document.createElement('canvas');
+    ctx = c.getContext ? c.getContext('2d') : null;
+  } catch (_) { ctx = null; }
+  const FAMILY = "'Noto Serif SC','Songti SC','SimSun',serif";
+  function lineWidth(text, size) {
+    const chars = Math.max(1, [...text].length);
+    let w;
+    if (ctx) {
+      ctx.font = size + 'px ' + FAMILY;
+      w = ctx.measureText(text).width;
+    } else {
+      w = chars * size;
+    }
+    return w + chars * size * 0.10; // letter-spacing: 0.1em
+  }
+  return { lineWidth };
+})();
+
+/* 手机上不折行: 按最长行缩放 #p-body 字号, 实在放不下时保留最小字号自然换行 */
+function fitPoemBody() {
+  const body = $('p-body'), card = $('card');
+  if (!body || !card) return;
+  const cs = getComputedStyle(card);
+  const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  const avail = card.clientWidth - pad - 4;
+  if (!(avail > 40)) return; // 页面隐藏/无布局时跳过
+  const lines = (body.textContent || '').split('\n').filter(s => s.trim());
+  if (!lines.length) return;
+  const widest = s => Math.max(...lines.map(l => FitText.lineWidth(l, s)));
+  const MAX = Math.min(30, Math.max(19, innerWidth * 0.044)); // 与 CSS clamp 保持一致
+  const MIN = 13;
+  let size = MAX;
+  if (widest(size) > avail) {
+    size = MAX * avail / widest(size);
+    while (size > MIN && widest(size) > avail) size -= 0.5;
+    size = Math.max(MIN, size);
+  }
+  body.style.fontSize = size.toFixed(1) + 'px';
+}
+
 function renderPoem(p) {
   $('p-title').textContent = p.title;
   $('p-author').textContent = `${p.dynasty} · ${p.author}` + (p.form ? ` · ${p.form}` : '');
   $('p-body').textContent = p.paragraphs.join('\n');
+  fitPoemBody();
 }
 
 function showCurrent() {
@@ -369,6 +414,7 @@ const FX = (() => {
   }
 
   function loop(t) {
+    if (!g) return;
     g.clearRect(0, 0, W, H);
     if (kind === 'rain') drawRain();
     else if (kind === 'snow' || kind === 'cold') drawSnow(t);
@@ -388,7 +434,7 @@ const FX = (() => {
       resize();
       spawn(kind);
       if (kind) raf = requestAnimationFrame(loop);
-      else g.clearRect(0, 0, W, H);
+      else if (g) g.clearRect(0, 0, W, H);
     },
     init() { addEventListener('resize', () => { resize(); spawn(kind); }); },
   };
@@ -431,7 +477,9 @@ function bindNav() {
     document.querySelectorAll('.nav-btn').forEach(b =>
       b.classList.toggle('active', b.dataset.page === name));
     for (const [k, el] of Object.entries(pages)) el.hidden = k !== name;
-    if (name !== 'poem' && !loaded.has(name)) {
+    if (name === 'poem') {
+      requestAnimationFrame(fitPoemBody);
+    } else if (!loaded.has(name)) {
       const f = frames[name];
       f.src = f.dataset.src;
       loaded.add(name);
@@ -441,6 +489,11 @@ function bindNav() {
     b.addEventListener('click', () => show(b.dataset.page)));
   show('poem');
 }
+
+/* 视口/字体就绪后重排诗句字号 */
+let fitTimer = 0;
+addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitPoemBody, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPoemBody()).catch(() => {});
 
 async function main() {
   FX.init();
