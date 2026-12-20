@@ -253,6 +253,60 @@ body[data-tod="day"] .tfx-star{background:#dfb968;box-shadow:0 0 5px rgba(222,17
 .tfx-petal{width:var(--w,8px);height:var(--h,5px);border-radius:70% 20% 70% 20%;background:linear-gradient(135deg,#f8e1e3,#e8acb6)}
 .fx-blossom .tfx-petal{background:linear-gradient(135deg,#f7dc8a,#d9a13f)}
 @keyframes tfxLeaf{to{transform:translate3d(var(--dx,6vw),112vh,0) rotate(560deg)}}
+/* 麦穗 (小满/芒种): 底部一排摇曳的金色麦穗, 远景淡近景实, 带麦芒 */
+.tfx-wheat{bottom:-1vh;width:var(--w,3px);height:var(--h,15vh);transform-origin:50% 100%;
+  background:linear-gradient(180deg,#d8b25c,#a97f3a 68%,#8a6428);
+  border-radius:2px;animation:tfxSway ease-in-out infinite alternate}
+.tfx-wheat::before{content:"";position:absolute;left:50%;bottom:40%;
+  width:var(--ew,16px);height:52%;transform:translateX(-50%);
+  background:
+    radial-gradient(16% 9% at 50% 3%,#f6df9a 0 72%,transparent 78%),
+    radial-gradient(34% 10% at 24% 12%,#f2d488 0 70%,transparent 76%),
+    radial-gradient(34% 10% at 76% 18%,#ecc76a 0 70%,transparent 76%),
+    radial-gradient(36% 11% at 22% 26%,#f2d488 0 70%,transparent 76%),
+    radial-gradient(36% 11% at 78% 32%,#ecc76a 0 70%,transparent 76%),
+    radial-gradient(40% 12% at 20% 42%,#f2d488 0 70%,transparent 76%),
+    radial-gradient(40% 12% at 80% 48%,#ecc76a 0 70%,transparent 76%),
+    radial-gradient(42% 12% at 22% 60%,#f2d488 0 70%,transparent 76%),
+    radial-gradient(42% 12% at 78% 66%,#ecc76a 0 70%,transparent 76%),
+    radial-gradient(40% 11% at 26% 78%,#eecb70 0 70%,transparent 76%),
+    radial-gradient(40% 11% at 74% 84%,#eecb70 0 70%,transparent 76%),
+    linear-gradient(180deg,rgba(214,178,92,0),rgba(214,178,92,.4) 30%,rgba(214,178,92,.55) 60%,rgba(214,178,92,0));
+  filter:drop-shadow(0 1px 2px rgba(150,110,40,.25))}
+.tfx-wheat::after{content:"";position:absolute;left:50%;bottom:88%;
+  width:12px;height:16%;transform:translateX(-50%);
+  background:
+    linear-gradient(180deg,rgba(244,222,150,.6),transparent) 50% 0/1px 100% no-repeat,
+    linear-gradient(180deg,rgba(244,222,150,.38),transparent) 30% 0/1px 90% no-repeat,
+    linear-gradient(180deg,rgba(244,222,150,.38),transparent) 70% 0/1px 90% no-repeat}
+body[data-tod="night"] .tfx-wheat{filter:brightness(.6) saturate(.78)}
+@keyframes tfxSway{from{transform:rotate(-3deg) translateX(-1px)}to{transform:rotate(3.2deg) translateX(1px)}}
+/* 粽子 (端午): 双叶包裹 + 绑线, 翻滚飘落 */
+.tfx-zongzi{top:-8vh;width:var(--s,16px);height:var(--s,16px);border-radius:26% 26% 30% 30%;opacity:var(--o,.85);
+  background:
+    linear-gradient(135deg,transparent 43%,rgba(238,226,190,.85) 43% 53%,transparent 53%),
+    linear-gradient(45deg,transparent 44%,rgba(238,226,190,.65) 44% 52%,transparent 52%),
+    linear-gradient(135deg,#7ea75a 0 50%,transparent 50%),
+    linear-gradient(315deg,#6a9448 0 50%,transparent 50%),
+    linear-gradient(160deg,#8db568,#5d8a42);
+  box-shadow:inset 0 -3px 4px rgba(52,84,34,.45),inset 0 2px 3px rgba(255,255,255,.22),0 2px 5px rgba(70,100,50,.25);
+  animation:tfxZongzi linear infinite}
+body[data-tod="night"] .tfx-zongzi{filter:brightness(.66) saturate(.85)}
+@keyframes tfxZongzi{to{transform:translate3d(var(--dx,4vw),118vh,0) rotate(300deg)}}
+/* 月饼 (中秋): 金棕圆饼 + 表面花纹, 缓缓旋落 */
+.tfx-mooncake{top:-8vh;width:var(--s,18px);height:var(--s,18px);border-radius:50%;opacity:var(--o,.9);
+  background:
+    radial-gradient(circle at 50% 50%,rgba(255,232,180,.9) 0 16%,transparent 21%),
+    radial-gradient(28% 28% at 34% 34%,rgba(186,126,52,.5) 0 60%,transparent 66%),
+    radial-gradient(28% 28% at 66% 34%,rgba(186,126,52,.5) 0 60%,transparent 66%),
+    radial-gradient(28% 28% at 34% 66%,rgba(186,126,52,.5) 0 60%,transparent 66%),
+    radial-gradient(28% 28% at 66% 66%,rgba(186,126,52,.5) 0 60%,transparent 66%),
+    radial-gradient(circle,transparent 0 56%,rgba(255,226,160,.45) 61% 66%,rgba(150,96,40,.35) 74%,transparent 79%),
+    radial-gradient(circle at 42% 36%,#f4ca7a 0 20%,#d99e4e 55%,#b5793a 78%,#96602c 100%);
+  box-shadow:0 2px 6px rgba(140,90,40,.3),inset 0 1px 2px rgba(255,240,200,.4);
+  animation:tfxMooncake linear infinite}
+body[data-tod="night"] .tfx-mooncake{filter:brightness(.72)}
+@keyframes tfxMooncake{to{transform:translate3d(var(--dx,3vw),118vh,0) rotate(220deg)}}
 /* 灯火 */
 .tfx-layer-lantern{background:
   radial-gradient(circle at 13% 26%,rgba(225,104,62,.16) 0 1.1%,transparent 2.3%),
@@ -487,10 +541,10 @@ const NODES=[
 const NODE_FX={
   '立春':['sprout'], '雨水':['rain','mist'], '惊蛰':['mist','sprout'], '春分':['petal'],
   '寒食':['rain'], '清明':['rain','mist'], '谷雨':['rain','mist'],
-  '立夏':['leaf-green'], '小满':['leaf-green'], '芒种':['leaf-green','firefly'], '端午':['leaf-green'],
+  '立夏':['leaf-green'], '小满':['leaf-green','wheat'], '芒种':['leaf-green','wheat','firefly'], '端午':['leaf-green','zongzi'],
   '夏至':['sun','firefly'], '小暑':['heat'], '大暑':['heat'], '立秋':['leaf-gold','shaft'],
   '七夕':['star','meteor'], '处暑':['heat','shaft'], '白露':['mist','dew'],
-  '中秋':['moon','star','blossom'], '秋分':['blossom','shaft'], '寒露':['mist','frost'],
+  '中秋':['moon','star','blossom','mooncake'], '秋分':['blossom','shaft'], '寒露':['mist','frost'],
   '重阳':['blossom','shaft'], '霜降':['frost','shaft'], '立冬':['mist'],
   '小雪':['snow'], '大雪':['snow'], '冬至':['snow'], '腊八':['snow'],
   '小寒':['mist','frost'], '大寒':['snow'], '除夕':['snow','lantern'], '春节':['lantern'], '元宵':['star','lantern','meteor'],
@@ -647,6 +701,33 @@ function setTermFx(node){
     el.style.setProperty('--dx',rnd(-6,6).toFixed(1)+'vw');
     el.style.animationDuration=rnd(9,17).toFixed(1)+'s,'+rnd(1.6,2.6).toFixed(1)+'s';
     el.style.animationDelay=(-rnd(0,14)).toFixed(1)+'s,0s';
+  });
+  if(kinds.includes('wheat'))add('wheat',13,el=>{
+    const back=Math.random()<.4;
+    el.style.setProperty('--h',rnd(back?10:13,back?15:21).toFixed(1)+'vh');
+    el.style.setProperty('--ew',rnd(12,20).toFixed(0)+'px');
+    el.style.left=rnd(-1,99).toFixed(1)+'vw';
+    el.style.opacity=(back?rnd(.5,.7):rnd(.7,.95)).toFixed(2);
+    el.style.animationDuration=rnd(3.2,5.8).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,5)).toFixed(1)+'s';
+  });
+  if(kinds.includes('zongzi'))add('zongzi',10,el=>{
+    const s=rnd(12,19).toFixed(1);
+    el.style.setProperty('--s',s+'px');
+    el.style.setProperty('--o',rnd(.65,.92).toFixed(2));
+    el.style.setProperty('--dx',rnd(-8,8).toFixed(1)+'vw');
+    el.style.left=rnd(2,96).toFixed(1)+'vw';
+    el.style.animationDuration=rnd(7,12).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,10)).toFixed(1)+'s';
+  });
+  if(kinds.includes('mooncake'))add('mooncake',8,el=>{
+    const s=rnd(15,22).toFixed(1);
+    el.style.setProperty('--s',s+'px');
+    el.style.setProperty('--o',rnd(.7,.95).toFixed(2));
+    el.style.setProperty('--dx',rnd(-6,6).toFixed(1)+'vw');
+    el.style.left=rnd(2,96).toFixed(1)+'vw';
+    el.style.animationDuration=rnd(8,13).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,11)).toFixed(1)+'s';
   });
   if(kinds.includes('mist'))add('mist',5,el=>{
     el.style.top=rnd(22,78).toFixed(1)+'vh';
