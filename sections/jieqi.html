@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5efe3">
+<title>岁时记 · 一年三十三帖</title>
+<style>
+@font-face{font-family:'Noto Serif SC';src:url('../assets/font.woff2') format('woff2');font-weight:400;font-display:swap}
+:root{
+  --paper:#f5efe3;--paper-2:#efe7d6;--ink:#2c2a26;--ink-soft:#6b6559;
+  --accent:#8a3b2c;--line:rgba(44,42,38,.14);--accent-soft:rgba(138,59,44,.10);
+  --wash-a:#eaf4e4;--wash-b:#cfe6c8;--term-accent:#4c7a4f;--term-ink:#24382a;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Noto Serif SC','Songti SC','SimSun',serif;color:var(--ink);
+  background:var(--paper);overflow:hidden;
+  transition:background 1s ease,color 1s ease;
+}
+/* 宣纸质感 */
+.paper{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity 1s ease;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 38%,rgba(255,255,255,.5),rgba(255,255,255,0) 62%),
+    repeating-linear-gradient(93deg,rgba(190,178,155,.055) 0 2px,rgba(255,255,255,0) 2px 5px),
+    repeating-linear-gradient(2deg,rgba(190,178,155,.045) 0 3px,rgba(255,255,255,0) 3px 7px),
+    radial-gradient(ellipse 140% 120% at 50% 50%,rgba(0,0,0,0) 60%,rgba(120,105,80,.12) 100%);
+}
+/* 节气天色: 只做顶部晕染, 保持宣纸底 */
+.wash{position:fixed;inset:0 0 auto 0;height:62%;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,var(--wash-a) 0%,var(--wash-b) 58%,rgba(245,239,227,0) 100%);
+  opacity:.62;transition:background 1.2s ease,opacity 1.2s ease,filter 1.2s ease}
+.wash::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(60% 50% at 78% 10%,rgba(255,255,255,.5),transparent 70%)}
+
+.app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+  padding:max(18px,env(safe-area-inset-top)) clamp(18px,4vw,54px) max(14px,env(safe-area-inset-bottom))}
+
+/* 顶栏 */
+.bar{display:flex;align-items:center;gap:16px;flex:0 0 auto}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-seal{width:34px;height:34px;border-radius:5px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#b44631,#8f2b1c);color:#fbf3e6;font-size:18px;
+  box-shadow:0 4px 12px rgba(96,26,12,.28),inset 0 0 0 1px rgba(255,255,255,.22)}
+.brand h1{font-size:19px;font-weight:600;letter-spacing:.32em;color:#3a3128}
+.brand p{font-size:10px;letter-spacing:.24em;color:var(--ink-soft);margin-top:3px}
+.bar-date{font-size:12px;letter-spacing:.14em;color:var(--ink-soft);margin-left:6px}
+.spacer{flex:1}
+.weather-switch{display:flex;gap:6px;align-items:center}
+.weather-switch button{
+  font-family:inherit;font-size:12px;letter-spacing:.12em;color:var(--ink-soft);
+  background:rgba(255,255,255,.42);border:1px solid var(--line);border-radius:999px;
+  padding:5px 13px;cursor:pointer;transition:.22s;backdrop-filter:blur(4px)}
+.weather-switch button:hover{background:rgba(255,255,255,.72);color:var(--ink)}
+.weather-switch button.on{background:var(--ink);color:var(--paper);border-color:transparent}
+.weather-switch .auto{font-size:11px;opacity:.7}
+
+/* 主区 */
+.hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  justify-content:safe center;gap:clamp(12px,2.4vh,24px);padding:8px 0 4px;overflow-y:auto;scrollbar-width:none}
+.hero::-webkit-scrollbar{display:none}
+.term-badge{position:relative;text-align:center}
+.eyebrow{font-size:11px;letter-spacing:.3em;color:var(--ink-soft);text-transform:none}
+.term-name{display:block;font-size:clamp(38px,6.4vw,64px);font-weight:400;line-height:1.15;
+  letter-spacing:.34em;text-indent:.34em;color:var(--term-accent);margin-top:8px;
+  transition:color 1s ease;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.term-note{font-size:12px;letter-spacing:.24em;color:var(--ink-soft);margin-top:10px}
+.today-badge{position:absolute;top:-4px;right:-8px;transform:translate(100%,-40%);
+  font-size:10px;letter-spacing:.18em;color:#fff;background:var(--accent);
+  padding:3px 8px;border-radius:999px;box-shadow:0 3px 10px rgba(138,59,44,.3);
+  opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+.today-badge.show{opacity:1}
+
+.poem-row{display:flex;align-items:center;gap:clamp(12px,3vw,30px);max-width:100%}
+.nav-btn{flex:0 0 auto;width:clamp(40px,4.6vw,48px);height:clamp(40px,4.6vw,48px);border-radius:50%;
+  border:1px solid var(--line);background:rgba(255,255,255,.5);color:var(--ink);
+  font-family:inherit;font-size:clamp(22px,2.4vw,27px);line-height:1;cursor:pointer;
+  display:grid;place-items:center;transition:.2s;backdrop-filter:blur(4px);padding-bottom:3px}
+.nav-btn:hover{background:#fff;transform:scale(1.06);border-color:var(--accent)}
+.nav-btn:active{transform:scale(.95)}
+.poem-wrap{display:flex;flex-direction:row-reverse;align-items:center;gap:clamp(12px,2.2vw,24px);
+  padding:10px 16px;border-radius:12px;cursor:pointer;transition:opacity .28s,transform .28s,background .3s;
+  max-width:min(78vw,620px)}
+.poem-wrap:hover{background:rgba(255,255,255,.34)}
+.poem-wrap.out{opacity:0;transform:translateY(8px)}
+.poem{writing-mode:vertical-rl;font-size:var(--poem-fs,clamp(23px,3.3vw,37px));line-height:1.85;letter-spacing:.18em;
+  white-space:nowrap;overflow:visible;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.poem span{display:block}
+.author{writing-mode:vertical-rl;font-size:var(--author-fs,clamp(12px,1.2vw,15px));letter-spacing:.18em;
+  color:var(--ink-soft);line-height:1.9;max-height:var(--author-max,none);white-space:normal;overflow:visible}
+.poem-meta{display:flex;gap:14px;align-items:center;font-size:11px;letter-spacing:.18em;color:var(--ink-soft)}
+.dotsep{opacity:.45}
+.hero-actions{display:flex;gap:10px}
+.ghost{font-family:inherit;font-size:11px;letter-spacing:.18em;color:var(--ink-soft);
+  background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 16px;
+  cursor:pointer;transition:.22s}
+.ghost:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+
+/* 轴 */
+.axis-wrap{flex:0 0 auto;padding-top:4px}
+.axis-head{display:flex;justify-content:space-between;align-items:center;
+  font-size:10px;letter-spacing:.26em;color:var(--ink-soft);padding:0 6px 7px}
+.axis{position:relative;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.axis::-webkit-scrollbar{display:none}
+.axis-line{position:absolute;left:0;right:0;top:33px;height:1px;background:currentColor;opacity:.16;pointer-events:none}
+.nodes{display:flex;justify-content:flex-start;padding:0 5vw;position:relative}
+.node{flex:0 0 auto;width:clamp(46px,5.4vw,62px);padding:19px 0 5px;background:none;border:0;
+  color:inherit;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:9px}
+.node .dot{width:15px;height:15px;border-radius:50%;border:1px solid currentColor;
+  display:grid;place-items:center;opacity:.34;transition:all .35s}
+.node .dot::after{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;transition:all .35s}
+.node.festival .dot{border-radius:2px;transform:rotate(45deg)}
+.node.festival .dot::after{border-radius:1px}
+.node .lbl{font-size:10px;letter-spacing:.14em;opacity:.44;transition:all .35s;white-space:nowrap}
+.node:hover .dot{opacity:.85}
+.node.active .dot{opacity:1;box-shadow:0 0 0 5px rgba(255,255,255,.55)}
+.node.active .dot::after{width:8px;height:8px}
+.node.active .lbl{opacity:1;font-size:12px;color:var(--term-accent);font-weight:600}
+.node.today .dot{box-shadow:0 0 0 4px rgba(138,59,44,.14)}
+.node.today .lbl::after{content:"·";color:var(--accent);margin-left:2px}
+
+/* 天气特效 */
+.fx{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.fx i{position:absolute;top:-14vh;display:block}
+.drop{width:1px;height:16vh;opacity:.35;background:linear-gradient(transparent,rgba(90,110,130,.8));
+  transform:rotate(8deg);animation:fall linear infinite}
+.flake{width:5px;height:5px;border-radius:50%;background:#fff;filter:blur(.4px);
+  box-shadow:0 0 4px rgba(255,255,255,.8);animation:snow linear infinite}
+@keyframes fall{to{transform:translateY(125vh) rotate(8deg)}}
+@keyframes snow{to{transform:translate3d(30px,120vh,0)}}
+.night-veil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;
+  transition:opacity 1.1s ease;
+  background:
+    radial-gradient(60% 45% at 80% 8%,rgba(190,205,235,.10),transparent 66%),
+    linear-gradient(180deg,rgba(10,15,27,.58),rgba(10,15,27,.32))}
+.night-veil.on,body[data-tod="night"] .night-veil{opacity:1;pointer-events:none}
+
+/* 夜间模式: 与 晴/雨/雪 叠加 (系统时间决定昼夜, 不占天气档位) */
+body[data-tod="night"]{
+  --paper:#111827;--ink:#ece6d9;--ink-soft:#a2a9b8;--accent:#d99a6c;
+  --line:rgba(236,230,217,.15);--accent-soft:rgba(217,154,108,.12);
+}
+body[data-tod="night"] .paper{opacity:.14}
+body[data-tod="night"] .wash{opacity:.3;filter:saturate(.72) brightness(.9)}
+body[data-tod="night"] .brand h1{color:var(--ink)}
+body[data-tod="night"] .term-name{color:var(--term-accent);color:color-mix(in srgb,var(--term-accent) 42%,#f4ead6);text-shadow:0 1px 3px rgba(0,0,0,.4)}
+body[data-tod="night"] .node.active .lbl{color:var(--term-accent);color:color-mix(in srgb,var(--term-accent) 48%,#f4ead6)}
+body[data-tod="night"] .poem{text-shadow:0 1px 2px rgba(0,0,0,.4)}
+body[data-tod="night"] .weather-switch button{background:rgba(255,255,255,.07);color:var(--ink-soft)}
+body[data-tod="night"] .weather-switch button:hover{background:rgba(255,255,255,.15);color:var(--ink)}
+body[data-tod="night"] .weather-switch button.on{background:var(--ink);color:var(--paper);border-color:transparent}
+body[data-tod="night"] .nav-btn{background:rgba(255,255,255,.07)}
+body[data-tod="night"] .nav-btn:hover{background:rgba(255,255,255,.16)}
+body[data-tod="night"] .poem-wrap:hover{background:rgba(255,255,255,.06)}
+body[data-tod="night"] .node.active .dot{box-shadow:0 0 0 5px rgba(255,255,255,.14)}
+body[data-tod="night"] .today-badge{color:#1c1a18}
+body[data-tod="night"] .drop{background:linear-gradient(transparent,rgba(180,205,230,.6))}
+body[data-weather="rain"] .wash{filter:saturate(.82) brightness(.96)}
+body[data-weather="snow"] .wash{filter:saturate(.76) brightness(1.04)}
+
+/* 节气物候特效层: 随节点切换, 与天气/昼夜叠加 */
+.term-fx{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.term-fx i{position:absolute;display:block;font-style:normal;pointer-events:none}
+.tfx-layer{position:absolute;inset:0;pointer-events:none}
+/* 雨 */
+.tfx-drop{top:-16vh;width:1px;height:15vh;background:linear-gradient(180deg,transparent,rgba(96,122,148,.72));transform:rotate(8deg);animation:tfxFall linear infinite}
+body[data-tod="night"] .tfx-drop{background:linear-gradient(180deg,transparent,rgba(182,208,232,.58))}
+@keyframes tfxFall{to{transform:translate3d(-4vw,122vh,0) rotate(8deg)}}
+/* 雪 */
+.tfx-flake{top:-7vh;border-radius:50%;background:radial-gradient(circle,#fff 0 55%,rgba(206,224,238,.9));box-shadow:0 0 5px rgba(130,160,190,.55);animation:tfxSnow linear infinite}
+body[data-tod="night"] .tfx-flake{box-shadow:0 0 6px rgba(255,255,255,.85)}
+@keyframes tfxSnow{to{transform:translate3d(28px,118vh,0)}}
+/* 雾 */
+.tfx-layer-mist{background:linear-gradient(180deg,transparent 16%,rgba(226,236,240,.12) 50%,rgba(214,230,238,.26) 100%)}
+.tfx-mist{left:-35%;height:18vh;border-radius:50%;filter:blur(28px);
+  background:radial-gradient(ellipse at center,rgba(255,255,255,.58),rgba(214,229,236,.24) 52%,transparent 72%);
+  animation:tfxDrift 20s ease-in-out infinite alternate}
+body[data-tod="night"] .tfx-mist{background:radial-gradient(ellipse at center,rgba(190,210,230,.24),rgba(145,170,200,.12) 52%,transparent 72%)}
+@keyframes tfxDrift{from{transform:translate3d(-6vw,0,0) scaleX(1)}to{transform:translate3d(14vw,-2vh,0) scaleX(1.16)}}
+/* 霜 */
+.tfx-layer-frost{background:
+  radial-gradient(ellipse 40% 34% at 0% 100%,rgba(224,242,250,.5),transparent 72%),
+  radial-gradient(ellipse 40% 34% at 100% 100%,rgba(224,242,250,.46),transparent 72%),
+  radial-gradient(ellipse 36% 30% at 0% 0%,rgba(232,246,252,.26),transparent 70%),
+  radial-gradient(ellipse 36% 30% at 100% 0%,rgba(232,246,252,.24),transparent 70%)}
+.tfx-crystal{background:
+  radial-gradient(circle,rgba(255,255,255,.95) 0 26%,transparent 34%),
+  linear-gradient(90deg,transparent 43%,rgba(212,236,250,.85) 46% 54%,transparent 57%),
+  linear-gradient(0deg,transparent 43%,rgba(212,236,250,.85) 46% 54%,transparent 57%);
+  filter:drop-shadow(0 0 3px rgba(205,232,250,.75));animation:tfxCrystal ease-in-out infinite alternate}
+@keyframes tfxCrystal{from{opacity:.12;transform:scale(.72) rotate(0)}to{opacity:.62;transform:scale(1.06) rotate(14deg)}}
+/* 露 */
+.tfx-dew{border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 15%,rgba(212,238,248,.86) 22%,rgba(150,200,224,.35) 58%,rgba(130,180,210,.06) 76%,transparent 80%);box-shadow:0 0 6px rgba(170,214,236,.55);animation:tfxDew ease-in-out infinite alternate}
+@keyframes tfxDew{from{opacity:.22;transform:scale(.82)}to{opacity:.88;transform:scale(1.12)}}
+/* 暑热 */
+.tfx-layer-heat{inset:-3vw;background:
+  radial-gradient(circle at 82% 8%,rgba(255,190,86,.46) 0,rgba(255,196,108,.2) 12%,transparent 36%),
+  radial-gradient(ellipse 95% 55% at 50% 104%,rgba(255,168,74,.24),transparent 72%);
+  animation:tfxShimmer 6s ease-in-out infinite alternate}
+.tfx-wave{left:-12%;width:124%;border-radius:50%;filter:blur(12px);
+  background:linear-gradient(180deg,transparent 0%,rgba(255,224,160,.24) 35%,rgba(255,255,255,.32) 52%,rgba(255,190,110,.14) 70%,transparent 100%);
+  animation:tfxHeat ease-in-out infinite alternate}
+.tfx-mote{top:auto;bottom:-6vh;border-radius:50%;background:radial-gradient(circle,rgba(255,238,190,.95),rgba(255,190,96,.1) 70%);filter:blur(.3px);animation:tfxRise linear infinite}
+@keyframes tfxHeat{0%{transform:translate3d(-2vw,4px,0) scaleY(.88)}50%{transform:translate3d(1.5vw,-9px,0) scaleY(1.12)}100%{transform:translate3d(-.5vw,2px,0) scaleY(.96)}}
+@keyframes tfxShimmer{from{opacity:.5;transform:translateX(-1.5vw)}to{opacity:.95;transform:translateX(1.5vw)}}
+@keyframes tfxRise{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.65}100%{transform:translate3d(var(--dx,0),-68vh,0);opacity:0}}
+/* 星月 */
+.tfx-layer-star{background:
+  radial-gradient(ellipse 80% 26% at 50% 22%,rgba(255,244,214,.13),transparent 72%),
+  radial-gradient(ellipse 45% 34% at 78% 8%,rgba(226,224,255,.13),transparent 72%)}
+.tfx-star{width:var(--s,2px);height:var(--s,2px);border-radius:50%;background:#fff8df;box-shadow:0 0 6px rgba(255,236,180,.85);animation:tfxTwinkle ease-in-out infinite alternate}
+body[data-tod="day"] .tfx-star{background:#dfb968;box-shadow:0 0 5px rgba(222,176,92,.6)}
+@keyframes tfxTwinkle{from{opacity:.2;transform:scale(.78)}to{opacity:.9;transform:scale(1.16)}}
+.tfx-moon{right:8vw;top:10vh;width:clamp(52px,7.6vw,88px);height:clamp(52px,7.6vw,88px);border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#fffaf0 0 10%,#f7edd8 36%,#ead9b8 68%,#d9c5a0 100%);
+  box-shadow:0 0 34px 12px rgba(255,244,214,.5),0 0 110px 46px rgba(255,236,190,.2);
+  opacity:.9;animation:tfxMoon 8s ease-in-out infinite alternate}
+@keyframes tfxMoon{from{transform:translateY(0);filter:brightness(1)}to{transform:translateY(-6px);filter:brightness(1.06)}}
+/* 暖阳 */
+.tfx-layer-sun{position:absolute;inset:5vh 5vw auto auto;width:36vmin;height:36vmin;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,230,158,.55) 0,rgba(255,208,112,.22) 28%,rgba(255,205,120,.08) 46%,transparent 68%);
+  filter:blur(2px);animation:tfxSun 7s ease-in-out infinite alternate}
+@keyframes tfxSun{from{opacity:.72;transform:scale(.96)}to{opacity:1;transform:scale(1.06)}}
+/* 秋日黄花 */
+.tfx-layer-blossom{background:
+  radial-gradient(ellipse 55% 45% at 12% 18%,rgba(246,208,118,.16),transparent 70%),
+  radial-gradient(ellipse 50% 42% at 88% 72%,rgba(244,200,104,.14),transparent 70%)}
+.tfx-bloom{width:var(--s,34px);height:var(--s,34px);opacity:var(--o,.3);
+  background:
+    radial-gradient(ellipse 17% 24% at 50% 20%,rgba(244,204,106,.92) 0 70%,transparent 74%),
+    radial-gradient(ellipse 17% 24% at 91% 50%,rgba(244,204,106,.92) 0 70%,transparent 74%),
+    radial-gradient(ellipse 17% 24% at 70% 90%,rgba(244,204,106,.92) 0 70%,transparent 74%),
+    radial-gradient(ellipse 17% 24% at 30% 90%,rgba(244,204,106,.92) 0 70%,transparent 74%),
+    radial-gradient(ellipse 17% 24% at 9% 50%,rgba(244,204,106,.92) 0 70%,transparent 74%),
+    radial-gradient(circle at 50% 50%,rgba(176,112,34,.8) 0 9%,transparent 11%);
+  filter:blur(.25px);animation:tfxBloom ease-in-out infinite alternate}
+@keyframes tfxBloom{from{transform:translate3d(0,0,0) rotate(-8deg) scale(.96)}to{transform:translate3d(1.2vw,-10px,0) rotate(8deg) scale(1.04)}}
+/* 飘叶 / 花瓣 */
+.tfx-leaf,.tfx-petal{top:-8vh;border-radius:80% 0 80% 0;opacity:var(--o,.65);animation:tfxLeaf linear infinite}
+.tfx-leaf{width:var(--w,10px);height:var(--h,6px);background:linear-gradient(135deg,var(--leaf-a,#b7d89a),var(--leaf-b,#7dab62))}
+.fx-leaf-gold{--leaf-a:#efc06a;--leaf-b:#bf7f37}
+.fx-leaf-green{--leaf-a:#b5d899;--leaf-b:#6f9f56}
+.fx-sprout{--leaf-a:#c6e3a6;--leaf-b:#84b264}
+.tfx-petal{width:var(--w,8px);height:var(--h,5px);border-radius:70% 20% 70% 20%;background:linear-gradient(135deg,#f8e1e3,#e8acb6)}
+.fx-blossom .tfx-petal{background:linear-gradient(135deg,#f7dc8a,#d9a13f)}
+@keyframes tfxLeaf{to{transform:translate3d(var(--dx,6vw),112vh,0) rotate(560deg)}}
+/* 灯火 */
+.tfx-layer-lantern{background:
+  radial-gradient(circle at 13% 26%,rgba(225,104,62,.16) 0 1.1%,transparent 2.3%),
+  radial-gradient(circle at 87% 20%,rgba(236,168,82,.22) 0 .9%,transparent 2%),
+  radial-gradient(circle at 76% 64%,rgba(225,112,72,.12) 0 1.4%,transparent 2.6%),
+  radial-gradient(circle at 22% 72%,rgba(240,180,90,.15) 0 1%,transparent 2.2%)}
+.tfx-glow{width:var(--s,20px);height:var(--s,20px);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,204,128,.5),rgba(228,120,66,.16) 48%,transparent 72%);
+  filter:blur(2px);animation:tfxGlow ease-in-out infinite alternate}
+.tfx-ember{top:auto;bottom:-4vh;width:var(--s,4px);height:var(--s,4px);border-radius:50%;
+  background:radial-gradient(circle,#ffe1a0,rgba(232,132,68,.15) 72%);animation:tfxRise linear infinite}
+@keyframes tfxGlow{from{opacity:.28;transform:scale(.9)}to{opacity:.7;transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){
+  .term-fx i,.fx i{animation:none!important}
+}
+
+/* 全诗弹层 */
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  padding:24px;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal.open{opacity:1;pointer-events:auto}
+.modal-backdrop{position:absolute;inset:0;background:rgba(28,24,18,.44);backdrop-filter:blur(6px)}
+.modal-card{position:relative;width:min(560px,100%);max-height:84vh;overflow:auto;
+  background:#fbf8f2;color:#2c2a26;border-radius:16px;padding:36px 40px 30px;
+  box-shadow:0 28px 70px rgba(0,0,0,.3);transform:translateY(14px) scale(.98);transition:transform .3s}
+.modal.open .modal-card{transform:none}
+.modal-close{position:absolute;top:12px;right:14px;width:34px;height:34px;border:0;border-radius:50%;
+  background:transparent;color:#999;font-size:24px;line-height:1;cursor:pointer;transition:.2s}
+.modal-close:hover{background:rgba(0,0,0,.06);color:#333}
+.modal-kind{text-align:center;font-size:11px;letter-spacing:.28em;color:#9a8a72}
+.modal-title{text-align:center;font-size:clamp(22px,3vw,27px);font-weight:600;letter-spacing:.08em;margin-top:10px}
+.modal-author{text-align:center;font-size:13px;letter-spacing:.16em;color:#7a6f5e;margin-top:8px}
+.modal-divider{width:44px;height:1px;margin:20px auto;background:#c9b48c}
+.modal-poem p{text-align:center;font-size:clamp(15px,1.8vw,18px);line-height:2.15;letter-spacing:.08em}
+
+/* 载入/错误 */
+.state{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:14px;background:var(--paper);transition:opacity .5s}
+.state.hide{opacity:0;pointer-events:none}
+.state .ring{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);
+  border-top-color:var(--accent);animation:spin 1s linear infinite}
+.state p{font-size:12px;letter-spacing:.24em;color:var(--ink-soft)}
+.state button{font-family:inherit;font-size:12px;letter-spacing:.18em;color:var(--accent);
+  background:none;border:1px solid var(--accent);border-radius:999px;padding:8px 18px;cursor:pointer}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media (max-width:720px){
+  .app{padding-left:16px;padding-right:16px}
+  .bar{gap:10px;flex-wrap:wrap}
+  .brand p{display:none}
+  .bar-date{display:none}
+  .weather-switch{margin-left:auto}
+  .weather-switch button{padding:4px 10px;font-size:11px}
+  .term-name{font-size:clamp(34px,10vw,46px);letter-spacing:.26em;text-indent:.26em}
+  .poem{writing-mode:horizontal-tb;text-align:center;line-height:1.9;font-size:clamp(20px,5.6vw,27px);
+    max-height:none;white-space:normal}
+  .author{writing-mode:horizontal-tb;margin-top:2px;font-size:13px;max-height:none;white-space:normal}
+  .poem-wrap{flex-direction:column;gap:8px;padding:8px 6px;max-width:88vw}
+  .poem-row{gap:8px}
+  .nav-btn{width:38px;height:38px}
+  .hero{gap:12px}
+  .axis-head{font-size:9px}
+  .node{width:44px;padding-top:16px}
+  .node .lbl{font-size:9px}
+  .node.active .lbl{font-size:10px}
+  .modal-card{padding:30px 22px 24px}
+}
+@media (max-height:620px){
+  .term-name{font-size:34px}
+  .hero{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="paper"></div>
+<div class="wash" id="wash"></div>
+<div class="night-veil" id="nightVeil"></div>
+<div class="term-fx" id="termFx" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <div class="brand-seal">节</div>
+      <div><h1>岁时记</h1><p>一年三十三帖 · 诗与时间</p></div>
+    </div>
+    <div class="bar-date" id="date"></div>
+    <div class="spacer"></div>
+    <div class="weather-switch" id="weatherSwitch">
+      <button data-w="clear">晴</button>
+      <button data-w="rain">雨</button>
+      <button data-w="snow">雪</button>
+      <button class="auto" data-w="auto">自动</button>
+    </div>
+  </header>
+
+  <main class="hero">
+    <div class="term-badge">
+      <div class="eyebrow" id="termType"></div>
+      <h2 class="term-name" id="termName"></h2>
+      <div class="term-note" id="termNote"></div>
+      <span class="today-badge" id="todayBadge">今日</span>
+    </div>
+
+    <div class="poem-row">
+      <button class="nav-btn" id="prevPoem" aria-label="上一首">‹</button>
+      <div class="poem-wrap" id="poemWrap" title="点击查看全诗">
+        <div class="poem" id="poem"></div>
+        <div class="author" id="author"></div>
+      </div>
+      <button class="nav-btn" id="nextPoem" aria-label="下一首">›</button>
+    </div>
+
+    <div class="poem-meta">
+      <span id="poemCount">1 / 3</span><span class="dotsep">·</span><span>点击诗词查看全篇</span>
+    </div>
+    <div class="hero-actions">
+      <button class="ghost" id="fullBtn">展开全诗</button>
+      <button class="ghost" id="todayBtn">回到今日</button>
+    </div>
+  </main>
+
+  <footer class="axis-wrap">
+    <div class="axis-head"><span>节气 · 节日</span><span id="axisHint">左右滑动切换</span></div>
+    <div class="axis" id="axis">
+      <div class="axis-line"></div>
+      <div class="nodes" id="nodes"></div>
+    </div>
+  </footer>
+</div>
+
+<div class="fx" id="fx"></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-card">
+    <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+    <div class="modal-kind" id="mKind"></div>
+    <h2 class="modal-title" id="mTitle"></h2>
+    <div class="modal-author" id="mAuthor"></div>
+    <div class="modal-divider"></div>
+    <div class="modal-poem" id="mPoem"></div>
+  </div>
+</div>
+
+<div class="state" id="state">
+  <div class="ring"></div>
+  <p id="stateText">正在展开岁时记……</p>
+  <button id="retryBtn" hidden>重新加载</button>
+</div>
+
+<script src="../context.js"></script>
+<script src="../vendor/lunar.js"></script>
+<script>
+'use strict';
+/* 33 个节点: 24 节气 + 9 节日 (按一年时序) */
+const NODES=[
+  {n:'立春',type:'term',date:'2月4日',note:'四时之始',a:'#eaf4e4',b:'#cfe6c8',ink:'#24382a',ac:'#4c7a4f',w:'clear'},
+  {n:'雨水',type:'term',date:'2月19日',note:'春雨润物',a:'#dce8e6',b:'#b8d0cd',ink:'#223433',ac:'#3f6b66',w:'rain'},
+  {n:'惊蛰',type:'term',date:'3月5日',note:'春雷始鸣',a:'#e6efd8',b:'#c4d8a8',ink:'#2a331f',ac:'#5d7040',w:'clear'},
+  {n:'春分',type:'term',date:'3月20日',note:'昼夜均分',a:'#f3e9df',b:'#e2cdb4',ink:'#3a2e22',ac:'#8a6a48',w:'clear'},
+  {n:'寒食',type:'festival',date:'清明前一二日',note:'禁火冷食',a:'#e2e8e2',b:'#a9bcae',ink:'#253129',ac:'#4f6b55',w:'rain'},
+  {n:'清明',type:'term',date:'4月4日',note:'气清景明',a:'#dde5e8',b:'#a9bcc4',ink:'#26343c',ac:'#4f6b78',w:'rain'},
+  {n:'谷雨',type:'term',date:'4月20日',note:'雨生百谷',a:'#dcead4',b:'#a8c79a',ink:'#22301d',ac:'#4f7440',w:'rain'},
+  {n:'立夏',type:'term',date:'5月5日',note:'万物始长',a:'#e0efd8',b:'#9cc48c',ink:'#1f3020',ac:'#42633a',w:'clear'},
+  {n:'小满',type:'term',date:'5月21日',note:'麦粒渐满',a:'#e8f0d4',b:'#c0d48e',ink:'#2b331b',ac:'#6d7c3a',w:'clear'},
+  {n:'芒种',type:'term',date:'6月5日',note:'有芒忙种',a:'#d8e8c8',b:'#93b478',ink:'#22301b',ac:'#54703c',w:'clear'},
+  {n:'端午',type:'festival',date:'五月初五',note:'龙舟竞渡',a:'#e6efd8',b:'#a9c488',ink:'#25301c',ac:'#567434',w:'clear'},
+  {n:'夏至',type:'term',date:'6月21日',note:'日长至极',a:'#e6f0d2',b:'#86ab60',ink:'#24301a',ac:'#4f6c34',w:'clear'},
+  {n:'小暑',type:'term',date:'7月7日',note:'温风至',a:'#f4e6c8',b:'#d8ae6a',ink:'#3a2c16',ac:'#9a7434',w:'clear'},
+  {n:'大暑',type:'term',date:'7月22日',note:'热极生风',a:'#f6d9a8',b:'#d98f4e',ink:'#3d2410',ac:'#a3611f',w:'clear'},
+  {n:'立秋',type:'term',date:'8月7日',note:'凉风渐至',a:'#efe2c4',b:'#c9a96a',ink:'#33270f',ac:'#8a6d2c',w:'clear'},
+  {n:'七夕',type:'festival',date:'七月初七',note:'鹊桥相会',a:'#e6e2ef',b:'#a99bc0',ink:'#2b2740',ac:'#6d5a96',w:'night'},
+  {n:'处暑',type:'term',date:'8月23日',note:'暑气止',a:'#e8dcc0',b:'#b89b62',ink:'#30260f',ac:'#7d652c',w:'clear'},
+  {n:'白露',type:'term',date:'9月7日',note:'露凝而白',a:'#e3e7e6',b:'#a9b6b8',ink:'#263235',ac:'#577075',w:'night'},
+  {n:'中秋',type:'festival',date:'八月十五',note:'花好月圆',a:'#f3ead6',b:'#d4b878',ink:'#3a2f1a',ac:'#9a7a2e',w:'night'},
+  {n:'秋分',type:'term',date:'9月23日',note:'昼夜再均',a:'#f0dfbe',b:'#cfa25e',ink:'#3a2a12',ac:'#9a7228',w:'clear'},
+  {n:'寒露',type:'term',date:'10月8日',note:'露寒将凝',a:'#dfdcd4',b:'#a89f8a',ink:'#2e2b22',ac:'#6d6349',w:'night'},
+  {n:'重阳',type:'festival',date:'九月初九',note:'登高望远',a:'#f0e2c6',b:'#cfa25e',ink:'#3a2c14',ac:'#9a6f26',w:'clear'},
+  {n:'霜降',type:'term',date:'10月23日',note:'露结为霜',a:'#ecdcc4',b:'#c98b52',ink:'#3a2414',ac:'#a95a1e',w:'clear'},
+  {n:'立冬',type:'term',date:'11月7日',note:'万物收藏',a:'#dfe2e6',b:'#9aa4b2',ink:'#262e3a',ac:'#55657c',w:'clear'},
+  {n:'小雪',type:'term',date:'11月22日',note:'初雪降',a:'#e6e9ee',b:'#b4bfce',ink:'#262f3d',ac:'#5b6c85',w:'snow'},
+  {n:'大雪',type:'term',date:'12月7日',note:'雪盛也',a:'#eceef2',b:'#c3cad8',ink:'#2a3140',ac:'#5f6f8c',w:'snow'},
+  {n:'冬至',type:'term',date:'12月21日',note:'阳生春来',a:'#dfe4ec',b:'#8f9db4',ink:'#222c3d',ac:'#5a6d8c',w:'snow'},
+  {n:'腊八',type:'festival',date:'腊月初八',note:'熬粥馈邻',a:'#efe6d6',b:'#c0a878',ink:'#352b1a',ac:'#8a6a34',w:'snow'},
+  {n:'小寒',type:'term',date:'1月5日',note:'天渐寒',a:'#e8eaef',b:'#aeb8c8',ink:'#27303f',ac:'#64748f',w:'night'},
+  {n:'大寒',type:'term',date:'1月20日',note:'岁末大寒',a:'#e2e5eb',b:'#98a3b5',ink:'#232c3a',ac:'#4f5f78',w:'snow'},
+  {n:'除夕',type:'festival',date:'腊月三十',note:'岁末守岁',a:'#f6e3dc',b:'#dda392',ink:'#3d2018',ac:'#a8422b',w:'snow'},
+  {n:'春节',type:'festival',date:'正月初一',note:'新岁开元',a:'#f8e6d8',b:'#e0a878',ink:'#40261a',ac:'#b8502a',w:'clear'},
+  {n:'元宵',type:'festival',date:'正月十五',note:'火树银花',a:'#e9e4f2',b:'#a99bc8',ink:'#2c2740',ac:'#7259a6',w:'night'},
+];
+/* 各节点物候特效: 雨雪雾霜、暑热、秋日黄花等, 由独立图层叠加在天气/昼夜之上 */
+const NODE_FX={
+  '立春':['sprout'], '雨水':['rain'], '惊蛰':['mist','sprout'], '春分':['petal'],
+  '寒食':['rain'], '清明':['rain'], '谷雨':['rain'],
+  '立夏':['leaf-green'], '小满':['leaf-green'], '芒种':['leaf-green'], '端午':['leaf-green'],
+  '夏至':['sun'], '小暑':['heat'], '大暑':['heat'], '立秋':['leaf-gold'], '七夕':['star'],
+  '处暑':['heat'], '白露':['mist','dew'], '中秋':['moon','star','blossom'],
+  '秋分':['blossom'], '寒露':['mist','frost'], '重阳':['blossom'], '霜降':['frost'],
+  '立冬':['mist'], '小雪':['snow'], '大雪':['snow'], '冬至':['snow'], '腊八':['snow'],
+  '小寒':['mist','frost'], '大寒':['snow'], '除夕':['snow','lantern'], '春节':['lantern'], '元宵':['star','lantern'],
+};
+const FESTIVALS=new Set(NODES.filter(n=>n.type==='festival').map(n=>n.n));
+const TERMS=new Set(NODES.filter(n=>n.type==='term').map(n=>n.n));
+const TERM_TABLE=[[1,5,'小寒'],[1,20,'大寒'],[2,4,'立春'],[2,19,'雨水'],[3,6,'惊蛰'],[3,21,'春分'],[4,5,'清明'],[4,20,'谷雨'],[5,6,'立夏'],[5,21,'小满'],[6,6,'芒种'],[6,21,'夏至'],[7,7,'小暑'],[7,23,'大暑'],[8,8,'立秋'],[8,23,'处暑'],[9,8,'白露'],[9,23,'秋分'],[10,8,'寒露'],[10,23,'霜降'],[11,7,'立冬'],[11,22,'小雪'],[12,7,'大雪'],[12,22,'冬至']];
+const FEST_TABLE={'2024-02-10':'春节','2024-02-24':'元宵','2024-06-10':'端午','2024-08-10':'七夕','2024-09-17':'中秋','2024-10-11':'重阳','2025-01-07':'腊八','2025-01-28':'除夕','2025-01-29':'春节','2025-02-12':'元宵','2025-05-31':'端午','2025-08-29':'七夕','2025-10-06':'中秋','2025-10-29':'重阳','2026-01-26':'腊八','2026-02-16':'除夕','2026-02-17':'春节','2026-03-03':'元宵','2026-06-19':'端午','2026-09-25':'中秋'};
+
+const $=id=>document.getElementById(id);
+const state={data:null,idx:-1,poemIdx:0,weather:'auto',autoWeather:null,override:null};
+let poemTimer=null;
+
+function md(m,d){return (m<10?'0'+m:m)+'-'+(d<10?'0'+d:d)}
+function scrollAxis(left,smooth){
+  const ax=$('axis');
+  if(ax.scrollTo){try{ax.scrollTo({left,behavior:smooth?'smooth':'auto'})}catch(e){ax.scrollLeft=left}}
+  else ax.scrollLeft=left;
+}
+const FEST_ALIAS={'春节':'春节','元宵节':'元宵','寒食节':'寒食','端午节':'端午','七夕节':'七夕','中秋节':'中秋','重阳节':'重阳','腊八节':'腊八','除夕':'除夕'};
+const TERM_ORDER=TERM_TABLE.map(t=>t[2]);
+function hasLunar(){return typeof Lunar!=='undefined'&&Lunar.fromDate&&typeof Solar!=='undefined'&&Solar.fromDate}
+function dayFests(lunar,solar){
+  const names=[].concat(
+    lunar&&lunar.getFestivals?lunar.getFestivals():[],
+    lunar&&lunar.getOtherFestivals?lunar.getOtherFestivals():[],
+    solar&&solar.getFestivals?solar.getFestivals():[]
+  );
+  for(const nm of names){if(FEST_ALIAS[nm])return FEST_ALIAS[nm]}
+  return null;
+}
+function currentContext(now=new Date()){
+  const y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate(),key=`${y}-${md(m,d)}`,today=new Date(y,m-1,d);
+  // 优先用农历库动态推算(任意年份/寒食等), 失败再退回静态表
+  if(hasLunar()){
+    try{
+      const lun=Lunar.fromDate(today),sol=Solar.fromDate(today);
+      const festival=dayFests(lun,sol);
+      const t=lun.getJieQi()||(lun.getPrevJieQi&&lun.getPrevJieQi().getName());
+      if(t&&TERMS.has(t)){
+        const termIdx=TERM_ORDER.indexOf(t);
+        const cand=[];
+        for(let i=0;i<=3;i++){
+          const dt=new Date(y,m-1,d+i);
+          const l2=Lunar.fromDate(dt),s2=Solar.fromDate(dt);
+          const jq=l2.getJieQi();
+          if(jq&&TERMS.has(jq))cand.push({n:jq,diff:i});
+          const f2=dayFests(l2,s2);
+          if(f2)cand.push({n:f2,diff:i});
+        }
+        cand.sort((a,b)=>a.diff-b.diff);
+        return {festival,term:t,termIdx,near:cand[0]||null};
+      }
+    }catch(e){/* fallthrough */}
+  }
+  let festival=FEST_TABLE[key]||null;
+  let term=null,termIdx=-1;
+  const list=TERM_TABLE.map((t,i)=>({i,m:t[0],d:t[1],n:t[2]}));
+  for(const t of list){if(m>t.m||(m===t.m&&d>=t.d)){term=t.n;termIdx=t.i}}
+  if(!term){term=TERM_TABLE[23][2];termIdx=23}
+  let near=null;
+  // 临近: 3 天内的下一个节气/节日
+  const candidates=[];
+  for(const t of list){
+    const dt=new Date(y,t.m-1,t.d);
+    if(dt<today) dt.setFullYear(y+1);
+    const diff=Math.round((dt-today)/86400000);
+    if(diff>=0&&diff<=3) candidates.push({n:t.n,diff});
+  }
+  for(const [k,v] of Object.entries(FEST_TABLE)){
+    const [yy,mm,dd]=k.split('-').map(Number);
+    if(yy!==y&&yy!==y+1) continue;
+    const dt=new Date(yy,mm-1,dd);
+    const diff=Math.round((dt-today)/86400000);
+    if(diff>=0&&diff<=3) candidates.push({n:v,diff});
+  }
+  candidates.sort((a,b)=>a.diff-b.diff);
+  near=candidates[0]||null;
+  return {festival,term,termIdx,near};
+}
+
+function pickTodayIndex(){
+  const ctx=currentContext();
+  if(ctx.festival){const i=NODES.findIndex(n=>n.n===ctx.festival);if(i>=0)return i}
+  if(ctx.term){const i=NODES.findIndex(n=>n.n===ctx.term);if(i>=0)return i}
+  return NODES.findIndex(n=>n.n==='冬至');
+}
+
+/* 昼夜由系统时间决定, 与 晴/雨/雪 叠加 (参照此刻诗 data-tod) */
+function applyTod(){
+  const h=new Date().getHours();
+  document.body.dataset.tod=(h>=19||h<6)?'night':'day';
+}
+
+/* 按当前节点生成物候特效 (独立图层, 与晴/雨/雪天气及昼夜叠加) */
+function setTermFx(node){
+  const box=$('termFx');
+  if(!box||!node)return;
+  const kinds=NODE_FX[node.n]||[];
+  box.className='term-fx'+kinds.map(k=>' fx-'+k).join('');
+  box.dataset.node=node.n;
+  box.dataset.fx=kinds.join(' ');
+  document.body.dataset.nodeFx=kinds.join(' ');
+  box.innerHTML='';
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const add=(cls,n,build)=>{
+    for(let i=0;i<n;i++){
+      const el=document.createElement('i');
+      el.className='tfx-'+cls;
+      build(el,i);
+      box.appendChild(el);
+    }
+  };
+  const layer=kind=>{
+    const el=document.createElement('i');
+    el.className='tfx-layer tfx-layer-'+kind;
+    box.appendChild(el);
+  };
+  ['mist','frost','heat','star','sun','blossom','lantern'].forEach(k=>{if(kinds.includes(k))layer(k)});
+
+  if(kinds.includes('rain'))add('drop',28,el=>{
+    el.style.left=rnd(-4,100).toFixed(1)+'vw';
+    el.style.height=rnd(10,17).toFixed(1)+'vh';
+    el.style.opacity=rnd(.18,.42).toFixed(2);
+    el.style.animationDuration=rnd(.75,1.3).toFixed(2)+'s';
+    el.style.animationDelay=(-rnd(0,3)).toFixed(2)+'s';
+  });
+  if(kinds.includes('snow'))add('flake',26,el=>{
+    const s=rnd(3,6).toFixed(1);
+    el.style.left=rnd(0,100).toFixed(1)+'vw';
+    el.style.width=s+'px';el.style.height=s+'px';
+    el.style.opacity=rnd(.35,.9).toFixed(2);
+    el.style.animationDuration=rnd(7,15).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,14)).toFixed(1)+'s';
+  });
+  if(kinds.includes('mist'))add('mist',5,el=>{
+    el.style.top=rnd(22,78).toFixed(1)+'vh';
+    el.style.left=rnd(-38,-8).toFixed(0)+'%';
+    el.style.width=rnd(58,86).toFixed(0)+'%';
+    el.style.height=rnd(12,22).toFixed(0)+'vh';
+    el.style.opacity=rnd(.28,.52).toFixed(2);
+    el.style.animationDuration=rnd(16,28).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,18)).toFixed(1)+'s';
+  });
+  if(kinds.includes('frost'))add('crystal',20,el=>{
+    const s=rnd(5,11).toFixed(1);
+    el.style.width=s+'px';el.style.height=s+'px';
+    el.style.left=rnd(2,96).toFixed(1)+'vw';
+    el.style.top=(Math.random()<.55?rnd(62,96):rnd(6,60)).toFixed(1)+'vh';
+    el.style.animationDuration=rnd(3.2,6.5).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,5)).toFixed(1)+'s';
+  });
+  if(kinds.includes('dew'))add('dew',16,el=>{
+    const s=rnd(4,8).toFixed(1);
+    el.style.width=s+'px';el.style.height=s+'px';
+    el.style.left=rnd(4,95).toFixed(1)+'vw';
+    el.style.top=rnd(38,92).toFixed(1)+'vh';
+    el.style.animationDuration=rnd(2.8,5.5).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,4)).toFixed(1)+'s';
+  });
+  if(kinds.includes('heat')){
+    add('wave',4,(el,i)=>{
+      el.style.top=(36+i*16+rnd(-3,3)).toFixed(0)+'vh';
+      el.style.height=rnd(12,20).toFixed(0)+'vh';
+      el.style.opacity=rnd(.35,.7).toFixed(2);
+      el.style.animationDuration=rnd(6,10).toFixed(1)+'s';
+      el.style.animationDelay=(-rnd(0,7)).toFixed(1)+'s';
+    });
+    add('mote',14,el=>{
+      const s=rnd(3,6).toFixed(1);
+      el.style.width=s+'px';el.style.height=s+'px';
+      el.style.left=rnd(4,96).toFixed(1)+'vw';
+      el.style.animationDuration=rnd(7,13).toFixed(1)+'s';
+      el.style.animationDelay=(-rnd(0,11)).toFixed(1)+'s';
+      el.style.setProperty('--dx',rnd(-5,5).toFixed(1)+'vw');
+    });
+  }
+  if(kinds.includes('blossom')){
+    add('bloom',9,el=>{
+      el.style.setProperty('--s',rnd(26,54).toFixed(0)+'px');
+      el.style.setProperty('--o',rnd(.16,.34).toFixed(2));
+      el.style.left=rnd(2,92).toFixed(1)+'vw';
+      el.style.top=rnd(6,86).toFixed(1)+'vh';
+      el.style.animationDuration=rnd(10,18).toFixed(1)+'s';
+      el.style.animationDelay=(-rnd(0,12)).toFixed(1)+'s';
+    });
+    add('petal',16,el=>{
+      const w=rnd(6,10).toFixed(1);
+      el.style.setProperty('--w',w+'px');
+      el.style.setProperty('--h',(w*.62).toFixed(1)+'px');
+      el.style.setProperty('--o',rnd(.45,.78).toFixed(2));
+      el.style.setProperty('--dx',rnd(-9,9).toFixed(1)+'vw');
+      el.style.left=rnd(2,98).toFixed(1)+'vw';
+      el.style.animationDuration=rnd(9,16).toFixed(1)+'s';
+      el.style.animationDelay=(-rnd(0,14)).toFixed(1)+'s';
+    });
+  }
+  if(kinds.includes('petal'))add('petal',16,el=>{
+    const w=rnd(6,10).toFixed(1);
+    el.style.setProperty('--w',w+'px');
+    el.style.setProperty('--h',(w*.62).toFixed(1)+'px');
+    el.style.setProperty('--o',rnd(.4,.7).toFixed(2));
+    el.style.setProperty('--dx',rnd(-8,8).toFixed(1)+'vw');
+    el.style.left=rnd(2,98).toFixed(1)+'vw';
+    el.style.animationDuration=rnd(10,17).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,14)).toFixed(1)+'s';
+  });
+  if(kinds.includes('leaf-gold')||kinds.includes('leaf-green')||kinds.includes('sprout')){
+    const n=kinds.includes('sprout')?10:16;
+    add('leaf',n,el=>{
+      const w=kinds.includes('sprout')?rnd(5,9):rnd(8,13);
+      el.style.setProperty('--w',w.toFixed(1)+'px');
+      el.style.setProperty('--h',(w*.62).toFixed(1)+'px');
+      el.style.setProperty('--o',rnd(.45,.8).toFixed(2));
+      el.style.setProperty('--dx',rnd(-8,8).toFixed(1)+'vw');
+      el.style.left=rnd(2,98).toFixed(1)+'vw';
+      el.style.animationDuration=rnd(9,16).toFixed(1)+'s';
+      el.style.animationDelay=(-rnd(0,13)).toFixed(1)+'s';
+    });
+  }
+  if(kinds.includes('star'))add('star',32,el=>{
+    el.style.setProperty('--s',rnd(2,4).toFixed(1)+'px');
+    el.style.left=rnd(2,98).toFixed(1)+'vw';
+    el.style.top=rnd(3,72).toFixed(1)+'vh';
+    el.style.animationDuration=rnd(1.8,4.6).toFixed(1)+'s';
+    el.style.animationDelay=(-rnd(0,4)).toFixed(1)+'s';
+  });
+  if(kinds.includes('moon')){
+    const m=document.createElement('i');
+    m.className='tfx-moon';
+    box.appendChild(m);
+  }
+  if(kinds.includes('lantern')){
+    add('glow',7,el=>{
+      el.style.setProperty('--s',rnd(16,46).toFixed(0)+'px');
+      el.style.left=rnd(4,92).toFixed(1)+'vw';
+      el.style.top=rnd(12,82).toFixed(1)+'vh';
+      el.style.animationDuration=rnd(4,8).toFixed(1)+'s';
+      el.style.animationDelay=(-rnd(0,6)).toFixed(1)+'s';
+    });
+    add('ember',12,el=>{
+      const s=rnd(3,6).toFixed(1);
+      el.style.setProperty('--s',s+'px');
+      el.style.left=rnd(4,96).toFixed(1)+'vw';
+      el.style.animationDuration=rnd(6,11).toFixed(1)+'s';
+      el.style.animationDelay=(-rnd(0,9)).toFixed(1)+'s';
+      el.style.setProperty('--dx',rnd(-4,4).toFixed(1)+'vw');
+    });
+  }
+}
+
+/* 诗词自适应排版: 竖排诗句不折行, 按可视高度缩放字号; 作者过长时自动分列 */
+function fitPoem(){
+  const poem=$('poem'),author=$('author'),hero=document.querySelector('.hero'),row=document.querySelector('.poem-row');
+  if(!poem||!author||!hero||!row)return;
+  const mobile=window.matchMedia&&window.matchMedia('(max-width:720px)').matches;
+  if(mobile){
+    poem.style.removeProperty('--poem-fs');
+    author.style.removeProperty('--author-fs');
+    author.style.removeProperty('--author-max');
+    return;
+  }
+  const spans=[...poem.children];
+  const maxLen=Math.max(1,...spans.map(s=>(s.textContent||'').trim().length));
+  const base=Math.max(23,Math.min(37,window.innerWidth*0.033));
+  const baseA=Math.max(12,Math.min(15,window.innerWidth*0.012));
+  let avail=80;
+  if(hero.clientHeight>0){
+    const cs=getComputedStyle(hero);
+    const pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
+    const gap=parseFloat(cs.rowGap||cs.gap)||0;
+    const others=[...hero.children].filter(el=>el!==row&&getComputedStyle(el).display!=='none');
+    avail=hero.clientHeight-pad-gap*others.length;
+    for(const el of others)avail-=el.getBoundingClientRect().height;
+    const wrapCS=getComputedStyle($('poemWrap'));
+    avail-=(parseFloat(wrapCS.paddingTop)||0)+(parseFloat(wrapCS.paddingBottom)||0);
+  }
+  avail=Math.max(70,avail);
+  let fs=Math.max(11,Math.min(base,(avail-6)/(maxLen*1.18*1.03)));
+  let fa=Math.max(10,Math.min(baseA,avail/(12*1.18*1.03)));
+  const apply=()=>{
+    poem.style.setProperty('--poem-fs',fs.toFixed(1)+'px');
+    author.style.setProperty('--author-fs',fa.toFixed(1)+'px');
+    author.style.setProperty('--author-max',avail.toFixed(0)+'px');
+  };
+  apply();
+  let guard=0;
+  while(hero.clientHeight>0&&hero.scrollHeight>hero.clientHeight+1&&guard++<6&&fs>9){
+    const ratio=Math.max(.72,Math.min(.985,(hero.clientHeight-2)/hero.scrollHeight));
+    fs=Math.max(9,fs*ratio);
+    fa=Math.max(9,fa*ratio);
+    apply();
+  }
+}
+
+function setWeather(kind){
+  if(kind==='night'||!['auto','clear','rain','snow'].includes(kind)) kind='auto';
+  state.weather=kind;
+  const auto=kind==='auto';
+  const actual=auto?(state.autoWeather||'clear'):kind;
+  document.body.dataset.weather=actual;
+  const fx=$('fx');fx.innerHTML='';
+  if(actual==='rain'||actual==='snow'){
+    const n=actual==='rain'?44:32;
+    for(let i=0;i<n;i++){
+      const s=document.createElement('i');
+      s.className=actual==='rain'?'drop':'flake';
+      s.style.left=Math.random()*100+'vw';
+      s.style.animationDuration=(actual==='rain'?0.6+Math.random()*0.5:5+Math.random()*6)+'s';
+      s.style.animationDelay=(-Math.random()*10)+'s';
+      s.style.opacity=actual==='rain'?.22+Math.random()*.3:.5+Math.random()*.5;
+      fx.appendChild(s);
+    }
+  }
+  document.querySelectorAll('#weatherSwitch button').forEach(b=>{
+    b.classList.toggle('on',auto?b.dataset.w==='auto':b.dataset.w===actual);
+  });
+}
+
+function renderNode(i,{scroll=true}={}){
+  const node=NODES[i];
+  state.idx=i;state.poemIdx=0;
+  const rs=document.documentElement.style;
+  rs.setProperty('--wash-a',node.a);
+  rs.setProperty('--wash-b',node.b);
+  rs.setProperty('--term-accent',node.ac);
+  rs.setProperty('--term-ink',node.ink);
+  $('termName').textContent=node.n;
+  $('termType').textContent=(node.type==='festival'?'传统节日 · ':'节气 · ')+node.date;
+  $('termNote').textContent=node.note;
+  const today=pickTodayIndex();
+  $('todayBadge').classList.toggle('show',i===today);
+  setTermFx(node);
+  document.querySelectorAll('.node').forEach((el,k)=>el.classList.toggle('active',k===i));
+  if(scroll){
+    const el=$('nodes').children[i];
+    if(el){
+      const target=el.offsetLeft+el.offsetWidth/2-$('axis').clientWidth/2;
+      scrollAxis(target,true);
+    }
+  }
+  showPoem();
+}
+
+function showPoem(){
+  const node=NODES[state.idx];
+  const poems=(state.data&&state.data[node.n])||[];
+  if(!poems.length){
+    $('poem').textContent='';$('author').textContent='暂无诗';
+    $('poemCount').textContent='0 / 0';return;
+  }
+  state.poemIdx=((state.poemIdx%poems.length)+poems.length)%poems.length;
+  const p=poems[state.poemIdx];
+  $('poemCount').textContent=(state.poemIdx+1)+' / '+poems.length;
+  const wrap=$('poemWrap');
+  wrap.classList.add('out');
+  clearTimeout(poemTimer);
+  poemTimer=setTimeout(()=>{
+    $('poem').innerHTML=(p.pv&&p.pv.length?p.pv:(p.full[0]||'').slice(0,12)).map(s=>'<span>'+s+'</span>').join('');
+    $('author').textContent='《'+p.t+'》 · '+p.dy+' · '+p.a;
+    wrap.classList.remove('out');
+    fitPoem();
+  },180);
+}
+
+function step(d){state.poemIdx+=d;showPoem()}
+function openModal(){
+  const node=NODES[state.idx];
+  const poems=(state.data&&state.data[node.n])||[];
+  if(!poems.length)return;
+  const p=poems[state.poemIdx];
+  $('mKind').textContent=(node.type==='festival'?'传统节日':'节气')+' · '+node.n;
+  $('mTitle').textContent='《'+p.t+'》';
+  $('mAuthor').textContent=p.dy+' · '+p.a;
+  $('mPoem').innerHTML=p.full.map(l=>'<p>'+l+'</p>').join('');
+  $('modal').classList.add('open');
+}
+function closeModal(){$('modal').classList.remove('open')}
+
+function buildAxis(){
+  const box=$('nodes');
+  const today=pickTodayIndex();
+  NODES.forEach((n,i)=>{
+    const b=document.createElement('button');
+    b.className='node'+(n.type==='festival'?' festival':'')+(i===today?' today':'');
+    b.innerHTML='<span class="dot"></span><span class="lbl">'+n.n+'</span>';
+    b.title=(n.type==='festival'?'节日':'节气')+' · '+n.date;
+    b.addEventListener('click',()=>renderNode(i));
+    box.appendChild(b);
+  });
+}
+
+async function autoWeather(){
+  try{
+    const dbg=JSON.parse(localStorage.getItem('poetry_debug')||'{}');
+    if(dbg.w==='rain'||dbg.w==='snow') return dbg.w;
+  }catch(e){}
+  try{
+    if(window.PoetryContext&&PoetryContext.autoWeather) return await PoetryContext.autoWeather();
+  }catch(e){}
+  return 'clear';
+}
+
+async function load(){
+  const st=$('state'),txt=$('stateText'),retry=$('retryBtn');
+  st.classList.remove('hide');retry.hidden=true;txt.textContent='正在展开岁时记……';
+  try{
+    const res=await fetch('../data/solar_poems.json');
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    state.data=await res.json();
+    buildAxis();
+    const i=pickTodayIndex();
+    renderNode(i<0?NODES.findIndex(n=>n.n==='冬至'):i,{scroll:true});
+    // 今日节点滚到视野
+    setTimeout(()=>{
+      const el=$('nodes').children[state.idx];
+      if(el){const target=el.offsetLeft+el.offsetWidth/2-$('axis').clientWidth/2;
+        scrollAxis(target,true)}
+    },120);
+    setWeather(state.override||'auto');
+    st.classList.add('hide');
+    // 天气懒感知: 不阻塞首屏, 返回后仅在用户未手动指定天气时应用
+    autoWeather().then(w=>{
+      state.autoWeather=w;
+      if(state.override===null) setWeather('auto');
+    });
+  }catch(err){
+    console.warn(err);
+    txt.textContent='岁时记数据加载失败';
+    retry.hidden=false;
+  }
+}
+
+const now=new Date();
+$('date').textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日';
+applyTod();
+setInterval(applyTod,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyTod();fitPoem();}});
+window.addEventListener('resize',fitPoem);
+window.addEventListener('orientationchange',()=>setTimeout(fitPoem,120));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitPoem()).catch(()=>{});
+
+document.querySelectorAll('#weatherSwitch button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    state.override=b.dataset.w==='auto'?null:b.dataset.w;
+    setWeather(b.dataset.w);
+  });
+});
+$('prevPoem').addEventListener('click',()=>step(-1));
+$('nextPoem').addEventListener('click',()=>step(1));
+$('poemWrap').addEventListener('click',openModal);
+$('fullBtn').addEventListener('click',openModal);
+$('todayBtn').addEventListener('click',()=>{
+  const i=pickTodayIndex();
+  if(i>=0) renderNode(i);
+});
+$('modalClose').addEventListener('click',closeModal);
+$('modalBackdrop').addEventListener('click',closeModal);
+$('retryBtn').addEventListener('click',load);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeModal();return}
+  if($('modal').classList.contains('open'))return;
+  if(e.key==='ArrowLeft')step(-1);
+  if(e.key==='ArrowRight')step(1);
+  if(e.key==='PageUp'){const i=(state.idx-1+NODES.length)%NODES.length;renderNode(i)}
+  if(e.key==='PageDown'){const i=(state.idx+1)%NODES.length;renderNode(i)}
+});
+load();
+</script>
+</body>
+</html>

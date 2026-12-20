@@ -1,0 +1,27 @@
+{
+  "total": 1000,
+  "by_type": {
+    "诗": 785,
+    "词": 215
+  },
+  "weather": {
+    "wind": 343,
+    "snow": 94,
+    "cold": 274,
+    "fog": 218,
+    "sunny": 116,
+    "rain": 166,
+    "hot": 16
+  },
+  "season": {
+    "autumn": 193,
+    "spring": 262,
+    "winter": 284,
+    "summer": 59
+  },
+  "time": {
+    "night": 384,
+    "dawn": 133,
+    "dusk": 110
+  }
+}

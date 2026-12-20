@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>节气诗历 · 今日一诗</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#222c3d;--accent:#8f9db4}
+html,body{height:100%}
+body{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  color:var(--ink);overflow:hidden}
+.bg{position:fixed;inset:0;z-index:0;transition:opacity 1.2s ease}
+#bgB{opacity:0}
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .8s;
+  background:radial-gradient(circle at 78% 16%,rgba(255,250,230,.16),transparent 38%),rgba(9,14,26,.5)}
+body.night .veil{opacity:1}
+.stage{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+  padding:24px clamp(16px,5vw,64px) 16px;transition:color .6s}
+body.night .stage{color:#e9edf5}
+body.night .term-name{color:#cdd8ea}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;font-size:13px;letter-spacing:.08em}
+.date{opacity:.7}
+.meta{display:flex;gap:8px;align-items:center;opacity:.9}
+.sep{opacity:.4}
+.weather-switch{margin-left:auto;display:flex;gap:6px}
+.weather-switch button{font:inherit;font-size:12px;letter-spacing:.12em;color:inherit;
+  background:rgba(255,255,255,.28);border:1px solid rgba(0,0,0,.12);border-radius:999px;
+  padding:4px 13px;cursor:pointer;transition:.25s;backdrop-filter:blur(4px)}
+.weather-switch button:hover{background:rgba(255,255,255,.5)}
+.weather-switch button.on{background:var(--ink);color:#fff;border-color:transparent}
+body.night .weather-switch button.on{background:#e9edf5;color:#1b2436}
+
+/* hero */
+.hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(14px,2.6vh,26px)}
+.term-badge{text-align:center}
+.term-name{display:block;font-size:clamp(26px,4vw,40px);font-weight:600;
+  letter-spacing:.35em;text-indent:.35em;color:var(--accent);transition:color .8s}
+.term-sub{display:block;margin-top:8px;font-size:12px;letter-spacing:.2em;opacity:.6}
+.poem-row{display:flex;align-items:center;gap:clamp(10px,3vw,30px)}
+.nav-btn{flex:0 0 auto;width:clamp(38px,4.5vw,46px);height:clamp(38px,4.5vw,46px);border-radius:50%;
+  border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.25);color:inherit;
+  font-family:inherit;font-size:clamp(22px,2.4vw,27px);line-height:1;cursor:pointer;
+  display:grid;place-items:center;transition:.22s;backdrop-filter:blur(4px);padding-bottom:3px}
+.nav-btn:hover{background:rgba(255,255,255,.5);transform:scale(1.07)}
+.nav-btn:active{transform:scale(.94)}
+.poem-wrap{display:flex;flex-direction:row-reverse;align-items:center;gap:22px;padding:12px 16px;
+  border-radius:14px;cursor:pointer;transition:opacity .28s ease,transform .28s ease,background .3s}
+.poem-wrap:hover{background:rgba(255,255,255,.16)}
+.poem-wrap.out{opacity:0;transform:translateY(8px)}
+.poem{writing-mode:vertical-rl;font-size:clamp(22px,3.2vw,36px);line-height:1.85;
+  letter-spacing:.18em;text-shadow:0 1px 0 rgba(255,255,255,.22)}
+.poem span{display:block}
+.author{writing-mode:vertical-rl;font-size:clamp(12px,1.2vw,15px);letter-spacing:.18em;opacity:.55;line-height:1.9}
+.poem-meta{display:flex;gap:16px;align-items:center;font-size:11px;letter-spacing:.18em;opacity:.45}
+.poem-meta .dotsep{opacity:.5}
+
+/* solar term axis */
+.axis-wrap{position:relative;padding-bottom:4px}
+.axis{position:relative;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.axis::-webkit-scrollbar{display:none}
+.axis-line{position:absolute;left:0;right:0;top:28px;height:1px;background:currentColor;opacity:.18;pointer-events:none}
+.nodes{display:flex;justify-content:flex-start;padding:0 6vw;position:relative}
+.node{flex:0 0 auto;width:clamp(44px,5.5vw,60px);padding:20px 0 6px;background:none;border:0;
+  color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px}
+.node .dot{width:16px;height:16px;border-radius:50%;border:1px solid currentColor;
+  display:grid;place-items:center;opacity:.32;transition:all .35s}
+.node .dot::after{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;transition:all .35s}
+.node.festival .dot{border-radius:2px;transform:rotate(45deg)}
+.node.festival .dot::after{border-radius:1px}
+.node.festival .lbl{opacity:.6}
+.node .lbl{font-size:11px;letter-spacing:.14em;opacity:.42;transition:all .35s;white-space:nowrap}
+.node:hover .dot{opacity:.8}
+.node.active .dot{opacity:1;box-shadow:0 0 0 5px rgba(255,255,255,.22)}
+.node.active .dot::after{width:8px;height:8px}
+.node.active .lbl{opacity:1;font-size:13px}
+.hint{text-align:center;font-size:11px;letter-spacing:.2em;opacity:.36;margin-top:10px}
+
+/* weather fx */
+.fx{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.fx i{position:absolute;top:-14vh;display:block}
+.drop{width:1px;height:16vh;opacity:.4;background:linear-gradient(transparent,rgba(255,255,255,.8));
+  transform:rotate(8deg);animation:fall linear infinite}
+.flake{width:5px;height:5px;border-radius:50%;background:#fff;filter:blur(.4px);animation:snow linear infinite}
+@keyframes fall{to{transform:translateY(125vh) rotate(8deg)}}
+@keyframes snow{to{transform:translate3d(30px,120vh,0)}}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  padding:24px;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal.open{opacity:1;pointer-events:auto}
+.modal-backdrop{position:absolute;inset:0;background:rgba(15,20,30,.42);backdrop-filter:blur(6px)}
+.modal-card{position:relative;width:min(560px,100%);max-height:84vh;overflow:auto;
+  background:#fbf8f2;color:#2a2a2a;border-radius:18px;padding:38px 42px 34px;
+  box-shadow:0 24px 60px rgba(0,0,0,.28);transform:translateY(14px) scale(.98);transition:transform .3s}
+.modal.open .modal-card{transform:none}
+.modal-close{position:absolute;top:12px;right:14px;width:34px;height:34px;border:0;border-radius:50%;
+  background:transparent;color:#999;font-size:24px;line-height:1;cursor:pointer;transition:.2s}
+.modal-close:hover{background:rgba(0,0,0,.06);color:#333}
+.modal-kind{text-align:center;font-size:11px;letter-spacing:.28em;color:#9a8a72}
+.modal-title{text-align:center;font-size:clamp(22px,3vw,27px);font-weight:600;letter-spacing:.08em;margin-top:10px}
+.modal-author{text-align:center;font-size:13px;letter-spacing:.16em;color:#7a6f5e;margin-top:8px}
+.modal-divider{width:44px;height:1px;margin:20px auto;background:#c9b48c}
+.modal-poem p{text-align:center;font-size:clamp(15px,1.8vw,18px);line-height:2.15;letter-spacing:.08em}
+
+@media (max-width:640px){
+  .poem{writing-mode:horizontal-tb;text-align:center;line-height:1.85;font-size:clamp(21px,5.6vw,29px)}
+  .author{writing-mode:horizontal-tb;margin-top:2px}
+  .poem-wrap{flex-direction:column;gap:10px;padding:10px 8px}
+  .hint{display:none}
+  .modal-card{padding:30px 24px 26px}
+}
+</style>
+</head>
+<body>
+<div class="bg" id="bgA"></div>
+<div class="bg" id="bgB"></div>
+<div class="veil"></div>
+
+<div class="stage">
+  <header class="top">
+    <span class="date" id="date"></span>
+    <span class="meta"><span>杭州</span><span class="sep">·</span><span id="temp">晴 6°C</span></span>
+    <div class="weather-switch">
+      <button data-w="clear" class="on">晴</button>
+      <button data-w="rain">雨</button>
+      <button data-w="snow">雪</button>
+      <button data-w="night">夜</button>
+    </div>
+  </header>
+
+  <main class="hero">
+    <div class="term-badge">
+      <span class="term-name" id="termName"></span>
+      <span class="term-sub" id="termSub"></span>
+    </div>
+
+    <div class="poem-row">
+      <button class="nav-btn" id="prevBtn" aria-label="上一首" title="上一首">‹</button>
+      <div class="poem-wrap" id="poemWrap" title="点击查看全诗">
+        <div class="poem" id="poem"></div>
+        <div class="author" id="author"></div>
+      </div>
+      <button class="nav-btn" id="nextBtn" aria-label="下一首" title="下一首">›</button>
+    </div>
+
+    <div class="poem-meta">
+      <span id="poemCount">1 / 2</span>
+      <span class="dotsep">·</span>
+      <span>点击诗词查看全篇</span>
+    </div>
+  </main>
+
+  <footer class="axis-wrap">
+    <div class="axis" id="axis">
+      <div class="axis-line"></div>
+      <div class="nodes" id="nodes"></div>
+    </div>
+    <div class="hint">○ 节气　◆ 节日　·　左右滑动切换</div>
+  </footer>
+</div>
+
+<div class="fx" id="fx"></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-card">
+    <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+    <div class="modal-kind" id="mKind"></div>
+    <h2 class="modal-title" id="mTitle"></h2>
+    <div class="modal-author" id="mAuthor"></div>
+    <div class="modal-divider"></div>
+    <div class="modal-poem" id="mPoem"></div>
+  </div>
+</div>
+
+<script>
+const ENTRIES=[
+{type:'term',n:'小寒',date:'1月5日',note:'天渐寒',c1:'#e8eaef',c2:'#aeb8c8',ink:'#27303f',ac:'#64748f',w:'night',poems:[
+  {t:'小寒十二月节',a:'元稹',dy:'唐',pv:['小寒连大吕','欢鹊垒新巢'],full:['小寒连大吕，欢鹊垒新巢。','拾食寻河曲，衔紫绕树梢。','霜鹰近北首，雊雉隐丛茅。','莫怪严凝切，春冬正月交。']},
+  {t:'梅花',a:'王安石',dy:'宋',pv:['墙角数枝梅','凌寒独自开'],full:['墙角数枝梅，凌寒独自开。','遥知不是雪，为有暗香来。']}
+]},
+{type:'term',n:'大寒',date:'1月20日',note:'岁末大寒',c1:'#e2e5eb',c2:'#98a3b5',ink:'#232c3a',ac:'#4f5f78',w:'snow',poems:[
+  {t:'大寒吟',a:'邵雍',dy:'宋',pv:['旧雪未及消','新雪又拥户'],full:['旧雪未及消，新雪又拥户。','阶前冻银床，檐头冰钟乳。','清日无光辉，烈风正号怒。','人口各有舌，言语不能吐。']},
+  {t:'大寒十二月中',a:'元稹',dy:'唐',pv:['腊酒自盈樽','金炉兽炭温'],full:['腊酒自盈樽，金炉兽炭温。','大寒宜近火，无事莫开门。','冬与春交替，星周月讵存。','明朝换新律，梅柳待阳春。']}
+]},
+{type:'festival',n:'除夕',date:'腊月三十',note:'岁末守岁',c1:'#f6e3dc',c2:'#dda392',ink:'#3d2018',ac:'#a8422b',w:'snow',poems:[
+  {t:'除夜作',a:'高适',dy:'唐',pv:['旅馆寒灯独不眠','客心何事转凄然'],full:['旅馆寒灯独不眠，客心何事转凄然。','故乡今夜思千里，霜鬓明朝又一年。']},
+  {t:'除夜雪',a:'陆游',dy:'宋',pv:['北风吹雪四更初','嘉瑞天教及岁除'],full:['北风吹雪四更初，嘉瑞天教及岁除。','半盏屠苏犹未举，灯前小草写桃符。']}
+]},
+{type:'festival',n:'春节',date:'正月初一',note:'新岁开元',c1:'#f8e6d8',c2:'#e0a878',ink:'#40261a',ac:'#b8502a',w:'clear',poems:[
+  {t:'元日',a:'王安石',dy:'宋',pv:['爆竹声中一岁除','春风送暖入屠苏'],full:['爆竹声中一岁除，春风送暖入屠苏。','千门万户曈曈日，总把新桃换旧符。']},
+  {t:'拜年',a:'文征明',dy:'明',pv:['不求见面惟通谒','名纸朝来满敝庐'],full:['不求见面惟通谒，名纸朝来满敝庐。','我亦随人投数纸，世情嫌简不嫌虚。']}
+]},
+{type:'term',n:'立春',date:'2月4日',note:'四时之始',c1:'#eaf4e4',c2:'#cfe6c8',ink:'#24382a',ac:'#4c7a4f',w:'clear',poems:[
+  {t:'春风',a:'袁枚',dy:'清',pv:['春风如贵客','一到便繁华'],full:['春风如贵客，一到便繁华。','来扫千山雪，归留万国花。']},
+  {t:'立春偶成',a:'张栻',dy:'宋',pv:['律回岁晚冰霜少','春到人间草木知'],full:['律回岁晚冰霜少，春到人间草木知。','便觉眼前生意满，东风吹水绿参差。']}
+]},
+{type:'term',n:'雨水',date:'2月19日',note:'春雨润物',c1:'#dce8e6',c2:'#b8d0cd',ink:'#223433',ac:'#3f6b66',w:'rain',poems:[
+  {t:'春夜喜雨',a:'杜甫',dy:'唐',pv:['好雨知时节','当春乃发生'],full:['好雨知时节，当春乃发生。','随风潜入夜，润物细无声。','野径云俱黑，江船火独明。','晓看红湿处，花重锦官城。']},
+  {t:'早春呈水部张十八员外',a:'韩愈',dy:'唐',pv:['天街小雨润如酥','草色遥看近却无'],full:['天街小雨润如酥，草色遥看近却无。','最是一年春好处，绝胜烟柳满皇都。']}
+]},
+{type:'festival',n:'元宵',date:'正月十五',note:'火树银花',c1:'#e9e4f2',c2:'#a99bc8',ink:'#2c2740',ac:'#7259a6',w:'night',poems:[
+  {t:'青玉案·元夕',a:'辛弃疾',dy:'宋',pv:['东风夜放花千树','更吹落、星如雨'],full:['东风夜放花千树。更吹落、星如雨。','宝马雕车香满路。凤箫声动，玉壶光转，一夜鱼龙舞。','蛾儿雪柳黄金缕。笑语盈盈暗香去。','众里寻他千百度。蓦然回首，那人却在，灯火阑珊处。']},
+  {t:'生查子·元夕',a:'欧阳修',dy:'宋',pv:['月上柳梢头','人约黄昏后'],full:['去年元夜时，花市灯如昼。','月上柳梢头，人约黄昏后。','今年元夜时，月与灯依旧。','不见去年人，泪湿春衫袖。']}
+]},
+{type:'term',n:'惊蛰',date:'3月5日',note:'春雷始鸣',c1:'#e6efd8',c2:'#c4d8a8',ink:'#2a331f',ac:'#5d7040',w:'clear',poems:[
+  {t:'观田家',a:'韦应物',dy:'唐',pv:['微雨众卉新','一雷惊蛰始'],full:['微雨众卉新，一雷惊蛰始。','田家几日闲，耕种从此起。','丁壮俱在野，场圃亦就理。','归来景常晏，饮犊西涧水。','饥劬不自苦，膏泽且为喜。','仓禀无宿储，徭役犹未已。','方惭不耕者，禄食出闾里。']},
+  {t:'拟古·其三',a:'陶渊明',dy:'东晋',pv:['仲春遘时雨','始雷发东隅'],full:['仲春遘时雨，始雷发东隅。','众蛰各潜骇，草木纵横舒。','翩翩新来燕，双双入我庐。','先巢故尚在，相将还旧居。','自从分别来，门庭日荒芜。','我心固匪石，君情定何如。']}
+]},
+{type:'term',n:'春分',date:'3月20日',note:'昼夜均分',c1:'#f3e9df',c2:'#e2cdb4',ink:'#3a2e22',ac:'#8a6a48',w:'clear',poems:[
+  {t:'春分二月中',a:'元稹',dy:'唐',pv:['二气莫交争','春分雨处行'],full:['二气莫交争，春分雨处行。','雨来看电影，云过听雷声。','山色连天碧，林花向日明。','梁间玄鸟语，欲似解人情。']},
+  {t:'春分日',a:'徐铉',dy:'宋',pv:['仲春初四日','春色正中分'],full:['仲春初四日，春色正中分。','绿野徘徊月，晴天断续云。','燕飞犹个个，花落已纷纷。','思妇高楼晚，歌声不可闻。']}
+]},
+{type:'festival',n:'寒食',date:'清明前一二日',note:'禁火冷食',c1:'#e2e8e2',c2:'#a9bcae',ink:'#253129',ac:'#4f6b55',w:'rain',poems:[
+  {t:'寒食',a:'韩翃',dy:'唐',pv:['春城无处不飞花','寒食东风御柳斜'],full:['春城无处不飞花，寒食东风御柳斜。','日暮汉宫传蜡烛，轻烟散入五侯家。']},
+  {t:'寒食',a:'孟云卿',dy:'唐',pv:['二月江南花满枝','他乡寒食远堪悲'],full:['二月江南花满枝，他乡寒食远堪悲。','贫居往往无烟火，不独明朝为子推。']}
+]},
+{type:'term',n:'清明',date:'4月4日',note:'气清景明',c1:'#dde5e8',c2:'#a9bcc4',ink:'#26343c',ac:'#4f6b78',w:'rain',poems:[
+  {t:'清明',a:'杜牧',dy:'唐',pv:['清明时节雨纷纷','路上行人欲断魂'],full:['清明时节雨纷纷，路上行人欲断魂。','借问酒家何处有？牧童遥指杏花村。']},
+  {t:'清明夜',a:'白居易',dy:'唐',pv:['好风胧月清明夜','碧砌红轩刺史家'],full:['好风胧月清明夜，碧砌红轩刺史家。','独绕回廊行复歇，遥听弦管暗看花。']},
+  {t:'清明',a:'黄庭坚',dy:'宋',pv:['佳节清明桃李笑','野田荒冢只生愁'],full:['佳节清明桃李笑，野田荒冢只生愁。','雷惊天地龙蛇蛰，雨足郊原草木柔。','人乞祭余骄妾妇，士甘焚死不公侯。','贤愚千载知谁是，满眼蓬蒿共一丘。']}
+]},
+{type:'term',n:'谷雨',date:'4月20日',note:'雨生百谷',c1:'#dcead4',c2:'#a8c79a',ink:'#22301d',ac:'#4f7440',w:'rain',poems:[
+  {t:'谷雨三月中',a:'元稹',dy:'唐',pv:['谷雨春光晓','山川黛色青'],full:['谷雨春光晓，山川黛色青。','叶间鸣戴胜，泽水长浮萍。','暖屋生蚕蚁，喧风引麦葶。','鸣鸠徒拂羽，信矣不堪听。']},
+  {t:'谷雨',a:'郑板桥',dy:'清',pv:['不风不雨正晴和','翠竹亭亭好节柯'],full:['不风不雨正晴和，翠竹亭亭好节柯。','最爱晚凉佳客至，一壶新茗泡松萝。','几枝新叶萧萧竹，数笔横皴淡淡山。','正好清明连谷雨，一杯香茗坐其间。']}
+]},
+{type:'term',n:'立夏',date:'5月5日',note:'万物始长',c1:'#e0efd8',c2:'#9cc48c',ink:'#1f3020',ac:'#42633a',w:'clear',poems:[
+  {t:'山亭夏日',a:'高骈',dy:'唐',pv:['绿树阴浓夏日长','楼台倒影入池塘'],full:['绿树阴浓夏日长，楼台倒影入池塘。','水晶帘动微风起，满架蔷薇一院香。']},
+  {t:'立夏',a:'陆游',dy:'宋',pv:['赤帜插城扉','东君整驾归'],full:['赤帜插城扉，东君整驾归。','泥新巢燕闹，花尽蜜蜂稀。','槐柳阴初密，帘栊暑尚微。','日斜汤沐罢，熟练试单衣。']}
+]},
+{type:'term',n:'小满',date:'5月21日',note:'麦粒渐满',c1:'#e8f0d4',c2:'#c0d48e',ink:'#2b331b',ac:'#6d7c3a',w:'clear',poems:[
+  {t:'五绝·小满',a:'欧阳修',dy:'宋',pv:['夜莺啼绿柳','皓月醒长空'],full:['夜莺啼绿柳，皓月醒长空。','最爱垄头麦，迎风笑落红。']},
+  {t:'乡村四月',a:'翁卷',dy:'宋',pv:['绿遍山原白满川','子规声里雨如烟'],full:['绿遍山原白满川，子规声里雨如烟。','乡村四月闲人少，才了蚕桑又插田。']}
+]},
+{type:'festival',n:'端午',date:'五月初五',note:'龙舟竞渡',c1:'#e6efd8',c2:'#a9c488',ink:'#25301c',ac:'#567434',w:'clear',poems:[
+  {t:'端午',a:'文秀',dy:'唐',pv:['节分端午自谁言','万古传闻为屈原'],full:['节分端午自谁言，万古传闻为屈原。','堪笑楚江空渺渺，不能洗得直臣冤。']},
+  {t:'乙卯重五诗',a:'陆游',dy:'宋',pv:['重五山村好','榴花忽已繁'],full:['重五山村好，榴花忽已繁。','粽包分两髻，艾束著危冠。','旧俗方储药，羸躯亦点丹。','日斜吾事毕，一笑向杯盘。']}
+]},
+{type:'term',n:'芒种',date:'6月5日',note:'有芒忙种',c1:'#d8e8c8',c2:'#93b478',ink:'#22301b',ac:'#54703c',w:'clear',poems:[
+  {t:'时雨',a:'陆游',dy:'宋',pv:['时雨及芒种','四野皆插秧'],full:['时雨及芒种，四野皆插秧。','家家麦饭美，处处菱歌长。','老我成惰农，永日付竹床。','衰发短不栉，爱此一雨凉。','庭木集奇声，架藤发幽香。','莺衣湿不去，劝我持一觞。','即今幸无事，际海皆农桑。','野老固不穷，击壤歌虞唐。']},
+  {t:'芒种后积雨骤冷三绝·其一',a:'范成大',dy:'宋',pv:['梅霖倾泻九河翻','百渎交流海面宽'],full:['梅霖倾泻九河翻，百渎交流海面宽。','良苦吴农田下湿，年年披絮插秧寒。']}
+]},
+{type:'term',n:'夏至',date:'6月21日',note:'日长至极',c1:'#e6f0d2',c2:'#86ab60',ink:'#24301a',ac:'#4f6c34',w:'clear',poems:[
+  {t:'夏至避暑北池',a:'韦应物',dy:'唐',pv:['昼晷已云极','宵漏自此长'],full:['昼晷已云极，宵漏自此长。','未及施政教，所忧变炎凉。','公门日多暇，是月农稍忙。','高居念田里，苦热安可当。','亭午息群物，独游爱方塘。','门闭阴寂寂，城高树苍苍。','绿筠尚含粉，圆荷始散芳。','于焉洒烦抱，可以对华觞。']},
+  {t:'竹枝词二首·其一',a:'刘禹锡',dy:'唐',pv:['东边日出西边雨','道是无晴却有晴'],full:['杨柳青青江水平，闻郎江上唱歌声。','东边日出西边雨，道是无晴却有晴。']}
+]},
+{type:'term',n:'小暑',date:'7月7日',note:'温风至',c1:'#f4e6c8',c2:'#d8ae6a',ink:'#3a2c16',ac:'#9a7434',w:'clear',poems:[
+  {t:'小暑六月节',a:'元稹',dy:'唐',pv:['倏忽温风至','因循小暑来'],full:['倏忽温风至，因循小暑来。','竹喧先觉雨，山暗已闻雷。','户牖深青霭，阶庭长绿苔。','鹰鹯新习学，蟋蟀莫相催。']},
+  {t:'夏日南亭怀辛大',a:'孟浩然',dy:'唐',pv:['荷风送香气','竹露滴清响'],full:['山光忽西落，池月渐东上。','散发乘夕凉，开轩卧闲敞。','荷风送香气，竹露滴清响。','欲取鸣琴弹，恨无知音赏。','感此怀故人，中宵劳梦想。']}
+]},
+{type:'term',n:'大暑',date:'7月22日',note:'热极生风',c1:'#f6d9a8',c2:'#d98f4e',ink:'#3d2410',ac:'#a3611f',w:'clear',poems:[
+  {t:'销暑',a:'白居易',dy:'唐',pv:['何以销烦暑','端居一院中'],full:['何以销烦暑，端居一院中。','眼前无长物，窗下有清风。','热散由心静，凉生为室空。','此时身自得，难更与人同。']},
+  {t:'积雨辋川庄作',a:'王维',dy:'唐',pv:['漠漠水田飞白鹭','阴阴夏木啭黄鹂'],full:['积雨空林烟火迟，蒸藜炊黍饷东菑。','漠漠水田飞白鹭，阴阴夏木啭黄鹂。','山中习静观朝槿，松下清斋折露葵。','野老与人争席罢，海鸥何事更相疑。']}
+]},
+{type:'term',n:'立秋',date:'8月7日',note:'凉风渐至',c1:'#efe2c4',c2:'#c9a96a',ink:'#33270f',ac:'#8a6d2c',w:'clear',poems:[
+  {t:'立秋',a:'刘言史',dy:'唐',pv:['云天收夏色','木叶动秋声'],full:['兹晨戒流火，商飙早已惊。','云天收夏色，木叶动秋声。']},
+  {t:'立秋前一日览镜',a:'李益',dy:'唐',pv:['万事销身外','生涯在镜中'],full:['万事销身外，生涯在镜中。','惟将两鬓雪，明日对秋风。']}
+]},
+{type:'festival',n:'七夕',date:'七月初七',note:'鹊桥相会',c1:'#e6e2ef',c2:'#a99bc0',ink:'#2b2740',ac:'#6d5a96',w:'night',poems:[
+  {t:'鹊桥仙·纤云弄巧',a:'秦观',dy:'宋',pv:['金风玉露一相逢','便胜却人间无数'],full:['纤云弄巧，飞星传恨，银汉迢迢暗度。','金风玉露一相逢，便胜却人间无数。','柔情似水，佳期如梦，忍顾鹊桥归路。','两情若是久长时，又岂在朝朝暮暮。']},
+  {t:'秋夕',a:'杜牧',dy:'唐',pv:['天阶夜色凉如水','卧看牵牛织女星'],full:['银烛秋光冷画屏，轻罗小扇扑流萤。','天阶夜色凉如水，卧看牵牛织女星。']}
+]},
+{type:'term',n:'处暑',date:'8月23日',note:'暑气止',c1:'#e8dcc0',c2:'#b89b62',ink:'#30260f',ac:'#7d652c',w:'clear',poems:[
+  {t:'处暑后风雨',a:'仇远',dy:'宋',pv:['疾风驱急雨','残暑扫除空'],full:['疾风驱急雨，残暑扫除空。','因识炎凉态，都来顷刻中。','纸窗嫌有隙，纨扇笑无功。','儿读秋声赋，令人忆醉翁。']},
+  {t:'早秋曲江感怀',a:'白居易',dy:'唐',pv:['离离暑云散','袅袅凉风起'],full:['离离暑云散，袅袅凉风起。','池上秋又来，荷花半成子。','朱颜易销歇，白日无穷已。','人寿不如山，年光忽于水。','青芜与红蓼，岁岁秋相似。','去岁此悲秋，今秋复来此。']}
+]},
+{type:'term',n:'白露',date:'9月7日',note:'露凝而白',c1:'#e3e7e6',c2:'#a9b6b8',ink:'#263235',ac:'#577075',w:'night',poems:[
+  {t:'月夜忆舍弟',a:'杜甫',dy:'唐',pv:['露从今夜白','月是故乡明'],full:['戍鼓断人行，边秋一雁声。','露从今夜白，月是故乡明。','有弟皆分散，无家问死生。','寄书长不达，况乃未休兵。']},
+  {t:'蒹葭',a:'佚名',dy:'先秦',pv:['蒹葭苍苍','白露为霜'],full:['蒹葭苍苍，白露为霜。','所谓伊人，在水一方。','溯洄从之，道阻且长。','溯游从之，宛在水中央。']}
+]},
+{type:'festival',n:'中秋',date:'八月十五',note:'花好月圆',c1:'#f3ead6',c2:'#d4b878',ink:'#3a2f1a',ac:'#9a7a2e',w:'night',poems:[
+  {t:'水调歌头·明月几时有',a:'苏轼',dy:'宋',pv:['明月几时有','把酒问青天'],full:['明月几时有？把酒问青天。','不知天上宫阙，今夕是何年。','我欲乘风归去，又恐琼楼玉宇，高处不胜寒。','起舞弄清影，何似在人间。','转朱阁，低绮户，照无眠。','不应有恨，何事长向别时圆？','人有悲欢离合，月有阴晴圆缺，此事古难全。','但愿人长久，千里共婵娟。']},
+  {t:'望月怀远',a:'张九龄',dy:'唐',pv:['海上生明月','天涯共此时'],full:['海上生明月，天涯共此时。','情人怨遥夜，竟夕起相思。','灭烛怜光满，披衣觉露滋。','不堪盈手赠，还寝梦佳期。']}
+]},
+{type:'term',n:'秋分',date:'9月23日',note:'昼夜再均',c1:'#f0dfbe',c2:'#cfa25e',ink:'#3a2a12',ac:'#9a7228',w:'clear',poems:[
+  {t:'点绛唇·金气秋分',a:'谢逸',dy:'宋',pv:['金气秋分','风清露冷秋期半'],full:['金气秋分，风清露冷秋期半。','凉蟾光满。桂子飘香远。','素练宽衣，仙仗明飞观。','霓裳乱。银桥人散。吹彻昭华管。']},
+  {t:'秋词',a:'刘禹锡',dy:'唐',pv:['自古逢秋悲寂寥','我言秋日胜春朝'],full:['自古逢秋悲寂寥，我言秋日胜春朝。','晴空一鹤排云上，便引诗情到碧霄。']}
+]},
+{type:'festival',n:'重阳',date:'九月初九',note:'登高望远',c1:'#f0e2c6',c2:'#cfa25e',ink:'#3a2c14',ac:'#9a6f26',w:'clear',poems:[
+  {t:'九月九日忆山东兄弟',a:'王维',dy:'唐',pv:['独在异乡为异客','每逢佳节倍思亲'],full:['独在异乡为异客，每逢佳节倍思亲。','遥知兄弟登高处，遍插茱萸少一人。']},
+  {t:'九日齐山登高',a:'杜牧',dy:'唐',pv:['江涵秋影雁初飞','与客携壶上翠微'],full:['江涵秋影雁初飞，与客携壶上翠微。','尘世难逢开口笑，菊花须插满头归。','但将酩酊酬佳节，不用登临恨落晖。','古往今来只如此，牛山何必独沾衣。']}
+]},
+{type:'term',n:'寒露',date:'10月8日',note:'露寒将凝',c1:'#dfdcd4',c2:'#a89f8a',ink:'#2e2b22',ac:'#6d6349',w:'night',poems:[
+  {t:'池上',a:'白居易',dy:'唐',pv:['袅袅凉风动','凄凄寒露零'],full:['袅袅凉风动，凄凄寒露零。','兰衰花始白，荷破叶犹青。','独立栖沙鹤，双飞照水萤。','若为寥落境，仍值酒初醒。']},
+  {t:'寒露九月节',a:'元稹',dy:'唐',pv:['寒露惊秋晚','朝看菊渐黄'],full:['寒露惊秋晚，朝看菊渐黄。','千家风扫叶，万里雁随阳。','化蛤悲群鸟，收田畏早霜。','因知松柏志，冬夏色苍苍。']}
+]},
+{type:'term',n:'霜降',date:'10月23日',note:'露结为霜',c1:'#ecdcc4',c2:'#c98b52',ink:'#3a2414',ac:'#a95a1e',w:'clear',poems:[
+  {t:'山行',a:'杜牧',dy:'唐',pv:['停车坐爱枫林晚','霜叶红于二月花'],full:['远上寒山石径斜，白云生处有人家。','停车坐爱枫林晚，霜叶红于二月花。']},
+  {t:'秋词二首·其二',a:'刘禹锡',dy:'唐',pv:['山明水净夜来霜','数树深红出浅黄'],full:['山明水净夜来霜，数树深红出浅黄。','试上高楼清入骨，岂如春色嗾人狂。']}
+]},
+{type:'term',n:'立冬',date:'11月7日',note:'万物收藏',c1:'#dfe2e6',c2:'#9aa4b2',ink:'#262e3a',ac:'#55657c',w:'clear',poems:[
+  {t:'立冬',a:'李白',dy:'唐',pv:['冻笔新诗懒写','寒炉美酒时温'],full:['冻笔新诗懒写，寒炉美酒时温。','醉看墨花月白，恍疑雪满前村。']},
+  {t:'立冬日作',a:'陆游',dy:'宋',pv:['室小才容膝','墙低仅及肩'],full:['室小才容膝，墙低仅及肩。','方过授衣月，又遇始裘天。','寸积篝炉炭，铢称布被绵。','平生师陋巷，随处一欣然。']}
+]},
+{type:'term',n:'小雪',date:'11月22日',note:'初雪降',c1:'#e6e9ee',c2:'#b4bfce',ink:'#262f3d',ac:'#5b6c85',w:'snow',poems:[
+  {t:'小雪',a:'戴叔伦',dy:'唐',pv:['花雪随风不厌看','更多还肯失林峦'],full:['花雪随风不厌看，更多还肯失林峦。','愁人正在书窗下，一片飞来一片寒。']},
+  {t:'夜雪',a:'白居易',dy:'唐',pv:['夜深知雪重','时闻折竹声'],full:['已讶衾枕冷，复见窗户明。','夜深知雪重，时闻折竹声。']}
+]},
+{type:'term',n:'大雪',date:'12月7日',note:'雪盛也',c1:'#eceef2',c2:'#c3cad8',ink:'#2a3140',ac:'#5f6f8c',w:'snow',poems:[
+  {t:'江雪',a:'柳宗元',dy:'唐',pv:['孤舟蓑笠翁','独钓寒江雪'],full:['千山鸟飞绝，万径人踪灭。','孤舟蓑笠翁，独钓寒江雪。']},
+  {t:'雪梅',a:'卢梅坡',dy:'宋',pv:['梅须逊雪三分白','雪却输梅一段香'],full:['梅雪争春未肯降，骚人搁笔费评章。','梅须逊雪三分白，雪却输梅一段香。']}
+]},
+{type:'term',n:'冬至',date:'12月21日',note:'阳生春来',c1:'#dfe4ec',c2:'#8f9db4',ink:'#222c3d',ac:'#5a6d8c',w:'snow',poems:[
+  {t:'小至',a:'杜甫',dy:'唐',pv:['天时人事日相催','冬至阳生春又来'],full:['天时人事日相催，冬至阳生春又来。','刺绣五纹添弱线，吹葭六琯动飞灰。','岸容待腊将舒柳，山意冲寒欲放梅。','云物不殊乡国异，教儿且覆掌中杯。']},
+  {t:'邯郸冬至夜思家',a:'白居易',dy:'唐',pv:['邯郸驿里逢冬至','抱膝灯前影伴身'],full:['邯郸驿里逢冬至，抱膝灯前影伴身。','想得家中夜深坐，还应说着远行人。']}
+]},
+{type:'festival',n:'腊八',date:'腊月初八',note:'熬粥馈邻',c1:'#efe6d6',c2:'#c0a878',ink:'#352b1a',ac:'#8a6a34',w:'snow',poems:[
+  {t:'十二月八日步至西村',a:'陆游',dy:'宋',pv:['腊月风和意已春','时因散策过吾邻'],full:['腊月风和意已春，时因散策过吾邻。','草烟漠漠柴门里，牛迹重重野水滨。','多病所须唯药物，差科未动是闲人。','今朝佛粥更相馈，更觉江村节物新。']},
+  {t:'腊日',a:'杜甫',dy:'唐',pv:['腊日常年暖尚遥','今年腊日冻全消'],full:['腊日常年暖尚遥，今年腊日冻全消。','侵陵雪色还萱草，漏泄春光有柳条。','纵酒欲谋良夜醉，还家初散紫宸朝。','口脂面药随恩泽，翠管银罂下九霄。']}
+]}
+];
+
+// 时间轴从「除夕」开始、到「大寒」结束
+(()=>{const s=ENTRIES.findIndex(e=>e.n==='除夕');ENTRIES.push(...ENTRIES.splice(0,s));})();
+
+const $=id=>document.getElementById(id);
+const bgA=$('bgA'),bgB=$('bgB'),poemEl=$('poem'),authorEl=$('author'),poemWrap=$('poemWrap');
+const nodesEl=$('nodes'),axisEl=$('axis'),fx=$('fx'),modal=$('modal');
+let curEntry=-1,curPoem=0,bgToggle=false,poemTimer=null;
+
+function setWeather(kind){
+  document.body.classList.toggle('night',kind==='night');
+  fx.innerHTML='';
+  if(kind==='rain'||kind==='snow'){
+    const n=kind==='rain'?46:34;
+    for(let i=0;i<n;i++){
+      const s=document.createElement('i');
+      s.className=kind==='rain'?'drop':'flake';
+      s.style.left=Math.random()*100+'vw';
+      s.style.animationDuration=(kind==='rain'?0.6+Math.random()*0.5:5+Math.random()*6)+'s';
+      s.style.animationDelay=(-Math.random()*10)+'s';
+      s.style.opacity=kind==='rain'?.25+Math.random()*.3:.5+Math.random()*.5;
+      fx.appendChild(s);
+    }
+  }
+  document.querySelectorAll('.weather-switch button').forEach(b=>b.classList.toggle('on',b.dataset.w===kind));
+}
+
+function showPoem(){
+  const e=ENTRIES[curEntry],p=e.poems[curPoem];
+  $('poemCount').textContent=(curPoem+1)+' / '+e.poems.length;
+  poemWrap.classList.add('out');
+  clearTimeout(poemTimer);
+  poemTimer=setTimeout(()=>{
+    poemEl.innerHTML=p.pv.map(s=>'<span>'+s+'</span>').join('');
+    authorEl.textContent='《'+p.t+'》 · '+p.dy+' · '+p.a;
+    poemWrap.classList.remove('out');
+  },200);
+}
+
+function step(d){
+  const e=ENTRIES[curEntry];
+  curPoem=(curPoem+d+e.poems.length)%e.poems.length;
+  showPoem();
+}
+
+function render(i){
+  if(i===curEntry)return;
+  curEntry=i;curPoem=0;
+  const e=ENTRIES[i];
+  const show=bgToggle?bgA:bgB,hide=bgToggle?bgB:bgA;
+  show.style.background='linear-gradient(180deg,'+e.c1+' 0%,'+e.c2+' 100%)';
+  show.style.opacity=1;hide.style.opacity=0;
+  bgToggle=!bgToggle;
+  const rs=document.documentElement.style;
+  rs.setProperty('--ink',e.ink);
+  rs.setProperty('--accent',e.ac);
+  $('termName').textContent=e.n;
+  $('termSub').textContent=(e.type==='festival'?'节日':'节气')+' · '+e.date+' · '+e.note;
+  setWeather(e.w);
+  showPoem();
+  document.querySelectorAll('.node').forEach((el,k)=>el.classList.toggle('active',k===i));
+  setTimeout(()=>{
+    const el=nodesEl.children[i];
+    const target=el.offsetLeft+el.offsetWidth/2-axisEl.clientWidth/2;
+    axisEl.scrollTo({left:target,behavior:'smooth'});
+  },60);
+}
+
+ENTRIES.forEach((e,idx)=>{
+  const b=document.createElement('button');
+  b.className='node'+(e.type==='festival'?' festival':'');
+  b.innerHTML='<span class="dot"></span><span class="lbl">'+e.n+'</span>';
+  b.addEventListener('click',()=>render(idx));
+  nodesEl.appendChild(b);
+});
+
+function openModal(){
+  const e=ENTRIES[curEntry],p=e.poems[curPoem];
+  $('mKind').textContent=(e.type==='festival'?'传统节日':'节气')+' · '+e.n;
+  $('mTitle').textContent='《'+p.t+'》';
+  $('mAuthor').textContent=p.dy+' · '+p.a;
+  $('mPoem').innerHTML=p.full.map(l=>'<p>'+l+'</p>').join('');
+  modal.classList.add('open');
+}
+function closeModal(){modal.classList.remove('open')}
+
+poemWrap.addEventListener('click',openModal);
+$('prevBtn').addEventListener('click',()=>step(-1));
+$('nextBtn').addEventListener('click',()=>step(1));
+$('modalClose').addEventListener('click',closeModal);
+$('modalBackdrop').addEventListener('click',closeModal);
+document.querySelectorAll('.weather-switch button').forEach(b=>{
+  b.addEventListener('click',()=>setWeather(b.dataset.w));
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeModal();
+  if(modal.classList.contains('open'))return;
+  if(e.key==='ArrowLeft')step(-1);
+  if(e.key==='ArrowRight')step(1);
+});
+
+const now=new Date();
+$('date').textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日';
+
+render(ENTRIES.findIndex(e=>e.n==='冬至'));
+</script>
+</body>
+<script>
+/* 数据驱动 overlay: 池子/语料数据覆盖内置诗词 */
+(async()=>{
+  try{
+    const j=await (await fetch('../data/solar_poems.json')).json();
+    let changed=false;
+    ENTRIES.forEach(e=>{
+      const arr=j[e.n];
+      if(arr&&arr.length){
+        e.poems=arr.map(p=>({t:p.t,a:p.a,dy:p.dy||'',pv:p.pv||(p.full[0]||'').slice(0,12),full:p.full}));
+        changed=true;
+      }
+    });
+    if(changed){
+      const i=ENTRIES.findIndex(e=>e.n==='冬至');
+      render(i<0?0:i);
+    }
+  }catch(err){console.warn('solar data merge failed',err)}
+})();
+</script>
+</body>
+</html>

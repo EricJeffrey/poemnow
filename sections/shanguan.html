@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5efe3">
+<title>山河卷 · 一城一诗</title>
+<style>
+@font-face{font-family:'Noto Serif SC';src:url('../assets/font.woff2') format('woff2');font-weight:400;font-display:swap}
+:root{
+  --paper:#f5efe3;--paper-2:#efe7d6;--ink:#2c2a26;--ink-soft:#6b6559;
+  --accent:#8a3b2c;--line:rgba(44,42,38,.14);--accent-soft:rgba(138,59,44,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Noto Serif SC','Songti SC','SimSun',serif;color:var(--ink);
+  background:var(--paper);overflow:hidden;
+}
+/* 宣纸质感 (与岁时记 / 主站统一) */
+.paper{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 38%,rgba(255,255,255,.5),rgba(255,255,255,0) 62%),
+    repeating-linear-gradient(93deg,rgba(190,178,155,.055) 0 2px,rgba(255,255,255,0) 2px 5px),
+    repeating-linear-gradient(2deg,rgba(190,178,155,.045) 0 3px,rgba(255,255,255,0) 3px 7px),
+    radial-gradient(ellipse 140% 120% at 50% 50%,rgba(0,0,0,0) 60%,rgba(120,105,80,.12) 100%);
+}
+
+.app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+  padding:max(18px,env(safe-area-inset-top)) clamp(18px,4vw,54px) max(14px,env(safe-area-inset-bottom))}
+
+/* 顶栏 */
+.bar{display:flex;align-items:center;gap:16px;flex:0 0 auto}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-seal{width:34px;height:34px;border-radius:5px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#b44631,#8f2b1c);color:#fbf3e6;font-size:18px;
+  box-shadow:0 4px 12px rgba(96,26,12,.28),inset 0 0 0 1px rgba(255,255,255,.22)}
+.brand h1{font-size:19px;font-weight:600;letter-spacing:.32em;color:#3a3128}
+.brand p{font-size:10px;letter-spacing:.24em;color:var(--ink-soft);margin-top:3px}
+.bar-meta{font-size:12px;letter-spacing:.14em;color:var(--ink-soft);margin-left:6px;white-space:nowrap}
+.spacer{flex:1}
+.search{position:relative;display:flex;align-items:center}
+.search input{
+  width:clamp(140px,17vw,210px);font-family:inherit;font-size:12px;letter-spacing:.14em;
+  color:var(--ink);background:rgba(255,255,255,.42);border:1px solid var(--line);
+  border-radius:999px;padding:6px 14px 6px 30px;outline:none;transition:.22s;backdrop-filter:blur(4px)}
+.search input::placeholder{color:var(--ink-soft);opacity:.7;letter-spacing:.1em}
+.search input:focus{background:rgba(255,255,255,.78);border-color:var(--accent);width:clamp(160px,20vw,240px)}
+.search::before{content:"";position:absolute;left:12px;width:10px;height:10px;border:1.5px solid var(--ink-soft);
+  border-radius:50%;opacity:.6;pointer-events:none}
+.search::after{content:"";position:absolute;left:21px;top:calc(50% + 3px);width:5px;height:1.5px;
+  background:var(--ink-soft);opacity:.6;transform:rotate(45deg);pointer-events:none}
+
+/* 地图区 */
+.stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding-top:8px;transition:padding .55s cubic-bezier(.22,.8,.24,1)}
+.map-frame{position:relative;width:min(100%,calc((100vh - 176px) * 1.2969));aspect-ratio:1680/1295;
+  transition:transform .55s cubic-bezier(.22,.8,.24,1),width .55s cubic-bezier(.22,.8,.24,1)}
+.map-img{width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none;
+  filter:grayscale(.88) sepia(.2) contrast(.95) brightness(1.03);
+  mix-blend-mode:multiply;opacity:.92;border-radius:6px}
+.map-wash{position:absolute;inset:0;pointer-events:none;border-radius:6px;
+  background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(110,88,55,.13) 100%)}
+.seals{position:absolute;inset:0}
+
+/* 城市朱印 */
+.seal{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;
+  border:0;background:transparent;cursor:pointer;padding:0;z-index:2;
+  display:grid;place-items:center;touch-action:manipulation;transition:z-index 0s .18s}
+.seal .dot{display:block;width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#c65d47,#8a2f1e 72%);
+  box-shadow:0 0 0 2px rgba(250,245,235,.92),0 2px 6px rgba(96,26,12,.45);
+  transition:transform .25s ease,box-shadow .25s ease}
+.seal.rich .dot{width:10px;height:10px}
+.seal:hover,.seal:focus-visible{z-index:8;transition:z-index 0s}
+.seal:hover .dot,.seal:focus-visible .dot{transform:scale(1.35);
+  box-shadow:0 0 0 3px rgba(250,245,235,.96),0 4px 12px rgba(96,26,12,.55)}
+.seal:focus-visible{outline:none}
+.seal.active{z-index:7;transition:z-index 0s}
+.seal.active .dot{transform:scale(1.25);
+  box-shadow:0 0 0 3px rgba(250,245,235,.96),0 0 0 6px rgba(138,59,44,.22)}
+.seal.active::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;
+  border:1px solid rgba(138,59,44,.55);animation:pulse 2.2s ease-out infinite;pointer-events:none}
+@keyframes pulse{0%{transform:scale(.85);opacity:.9}70%{transform:scale(1.35);opacity:0}100%{transform:scale(1.35);opacity:0}}
+.seal .tip{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translate(-50%,4px);
+  display:flex;align-items:baseline;gap:0;white-space:nowrap;
+  background:rgba(251,248,241,.97);color:#3a3026;border:1px solid rgba(120,100,70,.24);
+  border-radius:7px;font-size:12px;letter-spacing:.1em;padding:5px 11px;
+  opacity:0;pointer-events:none;transition:.18s;box-shadow:0 6px 18px rgba(80,60,30,.18)}
+.seal .tip b{font-weight:600;letter-spacing:.1em}
+.seal .tip i{font-style:normal;font-size:12px;color:var(--ink-soft);letter-spacing:.08em}
+.seal:hover .tip,.seal:focus-visible .tip,.seal.active .tip{opacity:1;transform:translate(-50%,0)}
+
+/* 底部提示 */
+.hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;
+  background:rgba(250,246,238,.86);border:1px solid rgba(120,100,70,.22);
+  padding:8px 20px;border-radius:999px;font-size:11px;letter-spacing:.2em;color:#6f5f4b;
+  backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(80,60,30,.12);
+  transition:opacity .4s,transform .4s;white-space:nowrap}
+.hint.hide{opacity:0;transform:translate(-50%,12px);pointer-events:none}
+
+/* 城市诗卷面板 */
+.panel{position:fixed;z-index:25;top:70px;right:22px;bottom:22px;width:372px;
+  display:flex;flex-direction:column;padding:24px 24px 16px;
+  background:rgba(251,248,241,.95);border:1px solid rgba(120,100,70,.18);
+  border-radius:18px;box-shadow:0 26px 70px rgba(60,40,20,.24);
+  backdrop-filter:blur(16px);
+  transform:translateX(calc(100% + 40px));
+  transition:transform .55s cubic-bezier(.22,.8,.24,1)}
+.panel.open{transform:none}
+.panel-close{position:absolute;top:14px;right:16px;width:32px;height:32px;border:0;border-radius:50%;
+  background:transparent;color:#8a7a63;font-family:inherit;font-size:22px;line-height:1;cursor:pointer;transition:.2s}
+.panel-close:hover{background:rgba(0,0,0,.06);color:#4a3f33}
+.panel-head{padding-right:36px}
+.city-name{position:relative;padding-left:14px;font-size:34px;font-weight:600;letter-spacing:.18em;line-height:1.2}
+.city-name::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;background:var(--accent);border-radius:2px}
+.city-sub{margin-top:7px;font-size:12px;letter-spacing:.16em;color:#8a7a63}
+.panel-body{flex:1;overflow-y:auto;margin:18px -6px 0;padding:0 6px 4px;
+  scrollbar-width:thin;scrollbar-color:rgba(140,120,90,.35) transparent}
+.panel-body::-webkit-scrollbar{width:5px}
+.panel-body::-webkit-scrollbar-thumb{background:rgba(140,120,90,.3);border-radius:3px}
+.poem-box{background:rgba(255,255,255,.55);border:1px solid rgba(120,100,70,.16);border-radius:14px;padding:18px 18px 16px}
+.poem-top{display:flex;align-items:center;justify-content:center;gap:16px}
+.pnav{width:32px;height:32px;border-radius:50%;border:1px solid rgba(120,100,70,.25);
+  background:rgba(255,255,255,.6);color:#5d5040;font-family:inherit;font-size:18px;line-height:1;
+  cursor:pointer;display:grid;place-items:center;transition:.2s;padding-bottom:2px}
+.pnav:hover:not(:disabled){background:var(--accent);color:#fff;border-color:transparent}
+.pnav:disabled{opacity:.28;cursor:default}
+.poem-count{font-size:11px;letter-spacing:.2em;color:#8a7a63}
+.poem-title{margin-top:16px;text-align:center;font-size:19px;font-weight:600;letter-spacing:.08em}
+.poem-author{margin-top:6px;text-align:center;font-size:12px;letter-spacing:.16em;color:#8a7a63}
+.poem-preview{margin-top:14px;text-align:center;font-size:19px;line-height:2.05;letter-spacing:.12em;
+  color:#3a3026;transition:opacity .18s,transform .18s;min-height:2.05em}
+.poem-preview span{display:block}
+.poem-preview.out{opacity:0;transform:translateY(4px)}
+.poem-note{margin-top:10px;text-align:center;font-size:12px;line-height:1.75;letter-spacing:.02em;color:#8a7a63}
+.full-btn{display:block;margin:14px auto 0;border:0;background:none;color:var(--accent);
+  font-family:inherit;font-size:12px;letter-spacing:.18em;cursor:pointer;padding:6px 4px;
+  border-bottom:1px solid rgba(138,59,44,.35);transition:.2s}
+.full-btn:hover{border-color:var(--accent);letter-spacing:.22em}
+.list-label{margin:22px 0 8px;font-size:10px;letter-spacing:.26em;color:#9a8a72}
+.list-item{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;
+  padding:9px 10px;border:0;border-left:2px solid transparent;background:none;
+  font-family:inherit;color:#5d5040;cursor:pointer;border-radius:0 6px 6px 0;text-align:left;transition:.2s}
+.list-item:hover{background:rgba(138,59,44,.06)}
+.list-item.on{border-left-color:var(--accent);background:rgba(138,59,44,.07);color:#2f2a24}
+.li-title{font-size:13px;letter-spacing:.06em}
+.li-author{font-size:10px;letter-spacing:.1em;color:#9a8a72;white-space:nowrap}
+
+/* 全诗弹层 */
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  padding:24px;visibility:hidden;pointer-events:none;transition:visibility 0s linear .34s}
+.modal.open{visibility:visible;pointer-events:auto;transition-delay:0s}
+.modal-backdrop{position:absolute;inset:0;background:rgba(28,24,18,0);opacity:0;
+  -webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);
+  transition:opacity .34s ease,background-color .34s ease,backdrop-filter .34s ease,-webkit-backdrop-filter .34s ease}
+.modal.open .modal-backdrop{background:rgba(28,24,18,.44);opacity:1;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal-card{position:relative;width:min(560px,100%);max-height:84vh;overflow:auto;
+  background:#fbf8f2;color:#2c2a26;border-radius:16px;padding:36px 40px 30px;
+  box-shadow:0 28px 70px rgba(0,0,0,.3);opacity:0;transform:translateY(14px) scale(.98);
+  transition:transform .34s cubic-bezier(.2,.8,.2,1),opacity .28s ease}
+.modal.open .modal-card{opacity:1;transform:none}
+.modal-close{position:absolute;top:12px;right:14px;width:34px;height:34px;border:0;border-radius:50%;
+  background:transparent;color:#999;font-family:inherit;font-size:24px;line-height:1;cursor:pointer;transition:.2s}
+.modal-close:hover{background:rgba(0,0,0,.06);color:#333}
+.modal-kind{text-align:center;font-size:11px;letter-spacing:.28em;color:#9a8a72}
+.modal-title{text-align:center;font-size:clamp(22px,3vw,27px);font-weight:600;letter-spacing:.08em;margin-top:10px}
+.modal-author{text-align:center;font-size:13px;letter-spacing:.16em;color:#7a6f5e;margin-top:8px}
+.modal-divider{width:44px;height:1px;margin:20px auto;background:#c9b48c}
+.modal-poem p{text-align:center;font-size:clamp(15px,1.8vw,18px);line-height:2.15;letter-spacing:.08em}
+.modal-poem p+p{margin-top:2px}
+.modal-note{margin-top:18px;padding-top:14px;border-top:1px solid rgba(201,180,140,.55);
+  text-align:center;font-size:12px;line-height:1.8;letter-spacing:.02em;color:#7a6f5e}
+
+/* 载入/错误 */
+.state{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:14px;background:var(--paper);transition:opacity .5s}
+.state.hide{opacity:0;pointer-events:none}
+.state .ring{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);
+  border-top-color:var(--accent);animation:spin 1s linear infinite}
+.state p{font-size:12px;letter-spacing:.24em;color:var(--ink-soft)}
+.state button{font-family:inherit;font-size:12px;letter-spacing:.18em;color:var(--accent);
+  background:none;border:1px solid var(--accent);border-radius:999px;padding:8px 18px;cursor:pointer}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(min-width:1100px){
+  body.panel-open .map-frame{transform:translateX(-120px) scale(.955)}
+}
+@media(max-width:1099px){
+  .search input{width:130px;padding-left:28px}
+  .search input:focus{width:150px}
+  body.panel-open .stage{padding-bottom:46vh}
+  body.panel-open .map-frame{width:min(100%,calc(50vh * 1.2969))}
+  .panel{top:auto;left:10px;right:10px;bottom:10px;width:auto;max-height:48vh;
+    padding:16px 16px 10px;border-radius:16px;transform:translateY(calc(100% + 30px))}
+  .panel.open{transform:none}
+  .city-name{font-size:25px}
+  .city-sub{font-size:11px;margin-top:4px}
+  .panel-body{margin-top:12px}
+  .poem-box{padding:13px 13px 11px}
+  .poem-title{font-size:17px;margin-top:12px}
+  .poem-author{font-size:11px;margin-top:4px}
+  .poem-preview{font-size:16.5px;line-height:1.9;margin-top:10px}
+  .full-btn{margin-top:9px;font-size:11px}
+  .list-label{margin:14px 0 6px}
+  .list-item{padding:6px 10px}
+}
+@media(max-width:720px){
+  .app{padding-left:16px;padding-right:16px}
+  .bar{gap:10px}
+  .brand p{display:none}
+  .bar-meta{display:none}
+  .brand h1{font-size:17px}
+  .search input{width:112px;font-size:11px;padding:5px 10px 5px 26px}
+  .search input:focus{width:128px}
+  .search::before{left:10px}
+  .search::after{left:19px}
+  .map-frame{width:min(100%,calc((100vh - 196px) * 1.2969))}
+  .seal{width:30px;height:30px}
+  .tip{display:none}
+  .hint{bottom:14px;font-size:10px;padding:7px 14px;letter-spacing:.14em}
+  .modal-card{padding:30px 22px 24px}
+}
+</style>
+</head>
+<body>
+<div class="paper"></div>
+
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <div class="brand-seal">山</div>
+      <div><h1>山河卷</h1><p>一城一诗 · 五十一城</p></div>
+    </div>
+    <div class="bar-meta" id="barMeta"></div>
+    <div class="spacer"></div>
+    <label class="search">
+      <input id="citySearch" list="cityList" placeholder="寻城，如 西安" autocomplete="off" aria-label="按城市名查找" />
+      <datalist id="cityList"></datalist>
+    </label>
+  </header>
+
+  <main class="stage" id="mapArea">
+    <div class="map-frame" id="mapFrame">
+      <img class="map-img" src="../assets/china-map.jpg" alt="中国地图" draggable="false" />
+      <div class="map-wash"></div>
+      <div class="seals" id="seals"></div>
+    </div>
+  </main>
+</div>
+
+<div class="hint" id="hint">点击朱印 · 读一城诗 · 共 <span id="hintMeta"></span></div>
+
+<aside class="panel" id="panel" role="dialog" aria-label="城市诗词">
+  <button class="panel-close" id="panelClose" aria-label="关闭">×</button>
+  <div class="panel-head">
+    <div class="city-name" id="cityName"></div>
+    <div class="city-sub" id="citySub"></div>
+  </div>
+  <div class="panel-body" id="panelBody">
+    <div class="poem-box" id="poemBox">
+      <div class="poem-top">
+        <button class="pnav" id="prevPoem" aria-label="上一首">‹</button>
+        <div class="poem-count" id="poemCount">1 / 1</div>
+        <button class="pnav" id="nextPoem" aria-label="下一首">›</button>
+      </div>
+      <div class="poem-title" id="pTitle"></div>
+      <div class="poem-author" id="pAuthor"></div>
+      <div class="poem-preview" id="pPreview"></div>
+      <div class="poem-note" id="pNote"></div>
+      <button class="full-btn" id="fullBtn">查看全诗 →</button>
+    </div>
+    <div class="list-label">这一城的诗</div>
+    <div id="poemList"></div>
+  </div>
+</aside>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-card">
+    <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+    <div class="modal-kind" id="mKind"></div>
+    <h2 class="modal-title" id="mTitle"></h2>
+    <div class="modal-author" id="mAuthor"></div>
+    <div class="modal-divider"></div>
+    <div class="modal-poem" id="mPoem"></div>
+    <div class="modal-note" id="mNote"></div>
+  </div>
+</div>
+
+<div class="state" id="state">
+  <div class="ring"></div>
+  <p id="stateText">正在展开山河卷……</p>
+  <button id="retryBtn" hidden>重新加载</button>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const state={coords:null,poems:null,cities:[],city:null,poemIdx:0,timer:null};
+let touchX=null;
+
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* 古称: 兼容数组或 "长安/镐京" 字符串, 最多取两个 */
+function aliasList(v){
+  const arr=Array.isArray(v)?v:String(v==null?'':v).split(/[\/／、,，]/);
+  const out=[];
+  for(const s of arr){const t=String(s||'').trim();if(t&&!out.includes(t))out.push(t)}
+  return out.slice(0,2);
+}
+
+function buildCities(){
+  state.cities=Object.keys(state.coords).map(name=>{
+    const meta=state.coords[name]||{};
+    const list=(state.poems[name]||[]).filter(p=>p&&p.t&&Array.isArray(p.full)&&p.full.length);
+    return {
+      name,x:Number(meta.x),y:Number(meta.y),prov:meta.prov||'',alias:aliasList(meta.alias).filter(a=>a!==name),
+      poems:list.map(p=>({t:p.t,a:p.a||'',dy:p.dy||'',full:p.full,pv:(Array.isArray(p.pv)&&p.pv.length)?p.pv:[(p.full[0]||'').slice(0,12)],note:p.note||''}))
+    };
+  }).filter(c=>c.poems.length&&isFinite(c.x)&&isFinite(c.y));
+}
+
+function buildSeals(){
+  const box=$('seals');
+  box.innerHTML='';
+  state.cities.forEach(c=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='seal'+(c.poems.length>=4?' rich':'');
+    b.dataset.city=c.name;
+    b.style.left=c.x+'%';
+    b.style.top=c.y+'%';
+    b.setAttribute('aria-label',c.name+(c.alias.length?'（古称'+c.alias.join('/')+'）':'')+'，'+c.poems.length+'首诗');
+    // 悬浮: 现名/古称1/古称2
+    b.innerHTML='<span class="dot"></span><span class="tip"><b>'+esc(c.name)+'</b>'+
+      (c.alias.length?'<i>/'+c.alias.map(esc).join('/')+'</i>':'')+'</span>';
+    b.addEventListener('click',ev=>{ev.stopPropagation();selectCity(c.name)});
+    box.appendChild(b);
+  });
+}
+
+function buildDatalist(){
+  const dl=$('cityList');
+  dl.innerHTML=state.cities.map(c=>'<option value="'+esc(c.name)+'">'+esc(c.prov)+'</option>').join('');
+}
+
+function renderList(){
+  const c=state.city;
+  $('poemList').innerHTML=c.poems.map((p,i)=>
+    '<button type="button" class="list-item'+(i===state.poemIdx?' on':'')+'" data-i="'+i+'">'+
+      '<span class="li-title">《'+esc(p.t)+'》</span>'+
+      '<span class="li-author">'+esc([p.dy,p.a].filter(Boolean).join(' · '))+'</span>'+
+    '</button>').join('');
+}
+
+function renderPoem(){
+  const c=state.city;if(!c)return;
+  const p=c.poems[state.poemIdx];
+  $('poemCount').textContent=(state.poemIdx+1)+' / '+c.poems.length;
+  $('prevPoem').disabled=$('nextPoem').disabled=c.poems.length<2;
+  $('pTitle').textContent='《'+p.t+'》';
+  $('pAuthor').textContent=[p.dy,p.a].filter(Boolean).join(' · ');
+  const note=$('pNote');
+  if(note){note.textContent=p.note?'注：'+p.note:'';note.hidden=!p.note;}
+  const preview=p.pv.slice(0,2);
+  const el=$('pPreview');
+  el.classList.add('out');
+  clearTimeout(state.timer);
+  state.timer=setTimeout(()=>{
+    el.innerHTML=preview.map(s=>'<span>'+esc(s)+'</span>').join('');
+    el.classList.remove('out');
+  },150);
+  renderList();
+}
+
+function cityMeta(c){
+  return [c.prov,c.alias.length?c.alias.join('/'):''].filter(Boolean).join(' · ');
+}
+
+function selectCity(name){
+  const c=state.cities.find(x=>x.name===name);
+  if(!c)return;
+  state.city=c;state.poemIdx=0;
+  $('cityName').textContent=c.name;
+  $('citySub').textContent=[cityMeta(c),c.poems.length+' 首'].filter(Boolean).join(' · ');
+  document.querySelectorAll('.seal').forEach(el=>el.classList.toggle('active',el.dataset.city===name));
+  $('panel').classList.add('open');
+  document.body.classList.add('panel-open');
+  $('hint').classList.add('hide');
+  $('panelBody').scrollTop=0;
+  renderPoem();
+  try{history.replaceState(null,'','#'+encodeURIComponent(name))}catch(_){}
+}
+
+function closePanel(){
+  $('panel').classList.remove('open');
+  document.body.classList.remove('panel-open');
+  document.querySelectorAll('.seal.active').forEach(el=>el.classList.remove('active'));
+  $('hint').classList.remove('hide');
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+}
+
+function step(d){
+  const c=state.city;if(!c||c.poems.length<2)return;
+  state.poemIdx=(state.poemIdx+d+c.poems.length)%c.poems.length;
+  renderPoem();
+}
+
+function openModal(){
+  const c=state.city;if(!c)return;
+  const p=c.poems[state.poemIdx];
+  $('mKind').textContent=c.name+' · '+cityMeta(c);
+  $('mTitle').textContent='《'+p.t+'》';
+  $('mAuthor').textContent=[p.dy,p.a].filter(Boolean).join(' · ');
+  $('mPoem').innerHTML=p.full.map(l=>'<p>'+esc(l)+'</p>').join('');
+  const mnote=$('mNote');
+  if(mnote){mnote.textContent=p.note?'注：'+p.note:'';mnote.hidden=!p.note;}
+  $('modal').classList.add('open');
+}
+function closeModal(){$('modal').classList.remove('open')}
+
+function onSearch(){
+  const input=$('citySearch');
+  const v=input.value.trim();
+  if(!v)return;
+  const hit=state.cities.find(c=>c.name===v)
+    ||state.cities.find(c=>c.alias.includes(v))
+    ||state.cities.find(c=>c.name.includes(v))
+    ||state.cities.find(c=>c.alias.some(a=>a.includes(v)));
+  if(hit){selectCity(hit.name);input.value='';input.blur()}
+}
+
+async function load(){
+  const st=$('state'),txt=$('stateText'),retry=$('retryBtn');
+  st.classList.remove('hide');retry.hidden=true;txt.textContent='正在展开山河卷……';
+  try{
+    const [coords,poems]=await Promise.all([
+      fetch('../data/city_coords.json').then(r=>{if(!r.ok)throw new Error('coords '+r.status);return r.json()}),
+      fetch('../data/city_poems.json').then(r=>{if(!r.ok)throw new Error('poems '+r.status);return r.json()}),
+    ]);
+    state.coords=coords;state.poems=poems;
+    buildCities();
+    buildSeals();
+    buildDatalist();
+    const total=state.cities.reduce((s,c)=>s+c.poems.length,0);
+    $('barMeta').textContent=state.cities.length+' 城 · '+total+' 首';
+    $('hintMeta').textContent=state.cities.length+' 城 / '+total+' 首';
+    const initial=decodeURIComponent((location.hash||'').replace(/^#/,''));
+    if(initial&&state.cities.some(c=>c.name===initial))selectCity(initial);
+    st.classList.add('hide');
+  }catch(err){
+    console.warn(err);
+    txt.textContent='山河卷数据加载失败';
+    retry.hidden=false;
+  }
+}
+
+$('panelClose').addEventListener('click',closePanel);
+$('prevPoem').addEventListener('click',()=>step(-1));
+$('nextPoem').addEventListener('click',()=>step(1));
+$('fullBtn').addEventListener('click',openModal);
+$('modalClose').addEventListener('click',closeModal);
+$('modalBackdrop').addEventListener('click',closeModal);
+$('retryBtn').addEventListener('click',load);
+$('citySearch').addEventListener('change',onSearch);
+$('citySearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();onSearch()}});
+$('poemList').addEventListener('click',e=>{
+  const item=e.target.closest('.list-item');
+  if(!item)return;
+  state.poemIdx=Number(item.dataset.i);
+  renderPoem();
+});
+$('mapArea').addEventListener('click',e=>{
+  if(e.target.closest('.seal'))return;
+  if($('panel').classList.contains('open'))closePanel();
+});
+$('poemBox').addEventListener('touchstart',e=>{touchX=e.touches[0].clientX},{passive:true});
+$('poemBox').addEventListener('touchend',e=>{
+  if(touchX===null)return;
+  const dx=e.changedTouches[0].clientX-touchX;
+  if(Math.abs(dx)>50)step(dx<0?1:-1);
+  touchX=null;
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if($('modal').classList.contains('open'))closeModal();
+    else if($('panel').classList.contains('open'))closePanel();
+    return;
+  }
+  if($('modal').classList.contains('open')||!$('panel').classList.contains('open'))return;
+  if(e.key==='ArrowLeft')step(-1);
+  if(e.key==='ArrowRight')step(1);
+});
+
+load();
+</script>
+</body>
+</html>
